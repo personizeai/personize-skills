@@ -2,7 +2,7 @@
 
 Most Personize integrations you design are bespoke: a schema, some guidelines, a pipeline. **CRM work is the exception.** There is an open-source (MIT) catalogue of ready-made CRM operations that already does the common jobs, so for a HubSpot or Salesforce customer the right first move is usually to adopt it rather than design from scratch.
 
-Repo: [`crm-ai-operators`](https://github.com/hataheri/crm-ai-operators). It ships an MCP server, a CLI (`crm-agent`), its own skills, and a catalogue of operations grouped as sync / research / score / generate / analyze / act.
+Repo: [`crm-ai-operators`](https://github.com/personizeai/crm-ai-operators). It ships an MCP server, a CLI (`crm-agent`), its own skills, and a catalogue of operations grouped as sync / research / score / generate / analyze / act.
 
 **This file is a routing note, not a manual.** The catalogue changes; read the repo for what exists today.
 

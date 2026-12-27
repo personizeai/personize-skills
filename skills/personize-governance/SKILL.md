@@ -242,7 +242,7 @@ const client = new Personize({ secretKey: process.env.PERSONIZE_SECRET_KEY! });
 ```
 
 ### MCP Mode
-- Personize MCP server connected (Streamable HTTP endpoint: `https://agent.personize.ai/mcp/stream`; the legacy `/mcp/sse` endpoint still works but is deprecated)
+- Personize MCP server connected (Streamable HTTP endpoint: `https://agent.personize.ai/mcp/stream`; the old `/mcp/sse` endpoint has been retired)
 - API key provided via `?api_key=sk_live_...` or OAuth configured
 - Tools `guideline_list`, `guideline_read`, `guideline_create`, `guideline_update`, `guideline_delete`, `guideline_history`, and `ai_smart_guidelines` are automatically available
 

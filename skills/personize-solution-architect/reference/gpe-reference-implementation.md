@@ -55,10 +55,8 @@ Three transferable lessons, independent of GTM:
 
 ## Naming
 
-Use **Personize GPE** in all external and customer-facing language. It was known internally as **PartnerVista**; that name is retired and should not appear in anything a customer sees.
+Use **Personize GPE** in all external and customer-facing language.
 
 ## Where to go next
 
-GPE does not live in a public repository. The authoritative source is the **Personize GPE Capabilities Overview**, an internal document held by the Personize team, which carries the current per-capability status labels and the claim guidance for GTM language.
-
-**Ask the Personize team before making any customer-facing claim about GPE.** This page is deliberately limited to architectural patterns that transfer; it carries no roadmap, no customer names, and no competitive positioning, and it will go stale on anything more specific.
+GPE does not live in a public repository. **Ask the Personize team before making any customer-facing claim about GPE.** This page is deliberately limited to architectural patterns that transfer, and it will go stale on anything more specific.

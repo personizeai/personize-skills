@@ -14,6 +14,7 @@
  * This script NEVER commits, pushes, or publishes. It only writes into skills/.
  */
 
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -153,6 +154,29 @@ function sameContent(a, b) {
     try { return norm(a) === norm(b); } catch { return false; }
 }
 
+/**
+ * What must never be published: links to a personal GitHub page, paths into our private repos, and
+ * names we do not use in public. Those names are kept as SHA-256 of the lower-case word, so this
+ * file does not publish them either. Add one with:
+ *   node -e "console.log(require('crypto').createHash('sha256').update('theword').digest('hex'))"
+ */
+const PUBLIC_GITHUB_OWNERS = new Set(['personizeai']);
+const PRIVATE_WORDS = new Set(['2550daa9633fd8cd851b1f185665b6d292d5cd7031c5e49355743fc21454867e']);
+
+function mustNotPublish(file) {
+    const found = [];
+    fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+        for (const [, owner] of line.matchAll(/github\.com[/:]([A-Za-z0-9-]+)/gi)) {
+            if (!PUBLIC_GITHUB_OWNERS.has(owner.toLowerCase())) found.push(`${i + 1}: link to github.com/${owner}`);
+        }
+        if (/\bai-fargate\b/i.test(line)) found.push(`${i + 1}: names a private repo`);
+        for (const word of line.toLowerCase().match(/[a-z0-9]+/g) ?? []) {
+            if (PRIVATE_WORDS.has(createHash('sha256').update(word).digest('hex'))) found.push(`${i + 1}: a name we do not use in public`);
+        }
+    });
+    return found;
+}
+
 // --- preflight -------------------------------------------------------------
 
 for (const [key, dir] of Object.entries(REPOS)) {
@@ -183,8 +207,13 @@ const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'personize-skills-sync-'))
 let changed = 0, added = 0, removed = 0;
 
 try {
-    for (const src of SOURCES) {
-        const staged = materialise(src, tmpRoot);
+    // Everything is checked before anything is written, so a refused sync leaves skills/ as it was.
+    const ready = SOURCES.map((src) => ({ src, staged: materialise(src, tmpRoot) }));
+    const refused = ready.flatMap(({ src, staged }) => walk(staged).flatMap((rel) => mustNotPublish(path.join(staged, rel)).map((m) => `  ! ${src.name}/${rel}:${m}`)));
+    if (refused.length > 0) {
+        console.error(`${refused.join('\n')}\n\nNothing was copied. Fix these upstream first.`);
+        process.exitCode = 2;
+    } else for (const { src, staged } of ready) {
         const dest = path.join(DEST, src.name);
 
         const srcFiles = new Set(walk(staged));
@@ -213,6 +242,8 @@ try {
 } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
 }
+
+if (process.exitCode === 2) process.exit(2);
 
 const total = added + changed + removed;
 if (total === 0) {
