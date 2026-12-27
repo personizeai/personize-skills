@@ -27,7 +27,7 @@ Use SMART UPDATE when the admin has **raw unstructured material** and wants AI t
 | Interface | Method |
 |---|---|
 | **SDK** | `client.context.save({ type, instruction, material, strategy?, targetIds?, aiExtraction?, tier?, pipelinePreset?, agentDocType? })` |
-| **MCP** | `context_save(type, instruction, material, strategy?, target_ids?, ai_extraction?, tier?, pipeline_preset?, agent_doc_type?)` |
+| **MCP** | `context_save(instruction, material, type?, strategy?, target_ids?, update_mode?, section_header?, aiExtraction?, tier?, name?, tags?, description?)`. `type` is the doc type (`guideline`, `playbook`, ...). The default strategy is `safe`, so pass `strategy: 'suggest'` to preview. Needs `?profile=workflow_pro` or higher. |
 
 ### Parameters
 

@@ -148,7 +148,7 @@ export const coldOutreachWithTools = task({
       model: "gpt-4o",
       systemPrompt:
         "You are a sales email writer with access to Personize memory and organizational guidelines. " +
-        "Before writing, ALWAYS: (1) recall what we know about the contact, (2) check our outbound email guidelines via smart_guidelines. " +
+        "Before writing, ALWAYS: (1) recall what we know about the contact, (2) check our outbound email guidelines via personize_smart_guidelines. " +
         "After generating the email, memorize what you sent.",
       userPrompt: `Write a personalized cold outreach email to ${email} at ${company}. Keep it under 150 words with a clear CTA.`,
       maxToolRounds: 5,

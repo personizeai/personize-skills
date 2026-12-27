@@ -402,7 +402,7 @@ await client.entityTypes.update('act_xxx', {
 await client.entityTypes.archive('act_xxx');
 ```
 
-> **Note:** MCP does not currently expose entity type management tools. Use the SDK directly.
+> **Note:** MCP exposes `entity_type_get`, `entity_type_update` and `entity_type_archive` on `?profile=admin` connections only. Otherwise use the SDK directly.
 
 ---
 

@@ -104,7 +104,7 @@ export const coldOutreachPipeline = task({
         "",
         `Instructions:`,
         `1. Use recall to check if we have any prior relationship or context with this person.`,
-        `2. Use smart_guidelines to get our outbound email guidelines (tone, length, CTA rules).`,
+        `2. Use context_retrieve to get our outbound email guidelines (tone, length, CTA rules).`,
         `3. Write a personalized cold email that:`,
         `   - References something specific about their company from the research`,
         `   - Connects our value prop to their role/industry`,

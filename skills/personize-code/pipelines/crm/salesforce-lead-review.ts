@@ -214,7 +214,7 @@ export const reviewSalesforceLead = task({
         "",
         `Instructions:`,
         `1. Use recall to get everything we know about this lead.`,
-        `2. Use smart_guidelines to check our lead engagement guidelines.`,
+        `2. Use context_retrieve to check our lead engagement guidelines.`,
         `3. Decide the next action:`,
         `   - "follow_up": Send a personalized outreach`,
         `   - "escalate": High-value lead, route to AE immediately`,

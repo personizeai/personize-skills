@@ -3,7 +3,7 @@
 ## Pre-conditions
 
 - `PERSONIZE_SECRET_KEY` is set
-- At least one guideline has been created via `guidelines.create()` or `guideline_create`
+- At least one guideline has been created via `guidelines.create()` or the MCP tool `context_manage({op:'create', name, value, ...})`
 
 ## Steps
 

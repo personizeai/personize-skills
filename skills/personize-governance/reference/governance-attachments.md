@@ -20,10 +20,12 @@ Attachments let you associate files — scripts, templates, configs, prompts, sc
 
 | Action | SDK Method | MCP Tool |
 |---|---|---|
-| Upload | `client.guidelines.uploadAttachment(guidelineId, opts)` | `guideline_attachment_upload` |
-| List | `client.guidelines.listAttachments(guidelineId)` | `guideline_attachment_list` |
-| Read | `client.guidelines.getAttachmentContent(guidelineId, attachmentId)` | `guideline_attachment_read` |
-| Delete | `client.guidelines.deleteAttachment(guidelineId, attachmentId)` | `guideline_attachment_delete` |
+| Upload | `client.guidelines.uploadAttachment(guidelineId, opts)` | `context_attachment_upload` |
+| List | `client.guidelines.listAttachments(guidelineId)` | `context_attachment_list` |
+| Read | `client.guidelines.getAttachmentContent(guidelineId, attachmentId)` | `context_attachment_read` |
+| Delete | `client.guidelines.deleteAttachment(guidelineId, attachmentId)` | `context_attachment_delete` |
+
+> These MCP tools need `?profile=workflow_pro`, `?profile=agent` or `?profile=admin` on the MCP URL.
 
 ---
 
@@ -94,12 +96,13 @@ console.log('Attachment ID:', result.data.attachmentId);
 ### MCP Example
 
 ```
-guideline_attachment_upload(
+context_attachment_upload(
   guidelineId: "gl_abc123",
+  filename: "cold-email.md",
   type: "template",
   description: "Cold outreach email template for SaaS prospects",
   usage: "Use this template when writing first-touch cold emails to SaaS decision-makers. Fill in [COMPANY], [PAIN_POINT], and [CTA].",
-  file: "Subject: Quick question about [COMPANY]'s [PAIN_POINT]\n\nHi [FIRST_NAME],\n\n..."
+  contentBase64: "<the file content, base64-encoded>"
 )
 ```
 

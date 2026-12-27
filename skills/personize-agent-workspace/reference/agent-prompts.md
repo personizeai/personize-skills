@@ -8,13 +8,15 @@ How to write system prompts and instructions that teach AI agents to collaborate
 
 | MCP Tool | What it does | Workspace role |
 |---|---|---|
-| `memory_recall_pro` | Semantic search across memories | **READ** the workspace — get updates, tasks, notes, issues |
-| `ai_smart_guidelines` | Fetch organizational guidelines | **GOVERN** — get rules before acting |
-| `memory_store_pro` | Store data with AI extraction | **RECORD** — write contributions to the workspace |
+| `retrieve_unified` | Semantic search across memories | **READ** the workspace — get updates, tasks, notes, issues |
+| `context_retrieve` | Fetch organizational guidelines | **GOVERN** — get rules before acting |
+| `memory_save` | Store data with AI extraction | **RECORD** — write contributions to the workspace |
 
 That's it. Three tools. An agent that can call these three tools can fully participate in any shared workspace.
 
-> **Note:** `smartDigest()` (the compiled entity narrative) is SDK-only. MCP-based agents use `memory_recall_pro` with targeted queries to read workspace state. This works just as well — you query by workspace tag to get exactly what you need.
+> **Note:** All three are on a default MCP connection. `smartDigest()` is an SDK method; over MCP, `retrieve_unified` with a `record` returns the record's properties and memories in one call, and a `message` focuses it on one entry type.
+>
+> Some connections list `memory_retrieve` instead of `retrieve_unified`; it takes the same parameters. A connection with `?profile=agent2_0` has no `context_retrieve`: there, call `retrieve_unified` with the `message` and `sources: { documents: true, memories: false }` to get guidelines.
 
 ---
 
@@ -23,10 +25,10 @@ That's it. Three tools. An agent that can call these three tools can fully parti
 Every workspace-aware agent follows this loop:
 
 ```
-1. READ    → memory_recall_pro  — query workspace entries by tag
-2. GOVERN  → ai_smart_guidelines   — get organizational rules for your task
+1. READ    → retrieve_unified   — read the record's workspace entries
+2. GOVERN  → context_retrieve   — get organizational rules for your task
 3. ACT     → (agent's own reasoning)
-4. RECORD  → memory_store_pro   — write your contribution back
+4. RECORD  → memory_save        — write your contribution back
 ```
 
 The system prompt teaches the agent this loop. The agent executes it autonomously.
@@ -64,22 +66,24 @@ For every entity you work on, follow this loop:
 
 ### Step 1: Read the Workspace
 
-Call `memory_recall_pro` to read current workspace state:
+Call `retrieve_unified` to read current workspace state:
 
-- Query: "workspace context updates tasks notes issues"
-- Set `email` to the contact's email (or `website_url` for companies)
-- Set `limit` to 20
-- Set `include_property_values` to true
+- Set `message` to "workspace context updates tasks notes issues"
+- Set `record` to { "email": "..." } for a contact, or
+  { "websiteUrl": "..." } for a company
+- Set `intent` to { "perSource": { "memories": { "limit": 20 } } }
+
+Property values are included by default.
 
 This gives you what other contributors have written — their updates,
 open tasks, unresolved issues, and observations.
 
 ### Step 2: Get Guidelines
 
-Call `ai_smart_guidelines` to get organizational rules:
+Call `context_retrieve` to get organizational rules:
 
 - Set `message` to describe your task: "[GOVERNANCE_TOPIC]"
-- Set `mode` to "fast" for real-time work, "full" for deep analysis
+- Set `mode` to "fast" for real-time work, "deep" for deep analysis
 
 Follow these guidelines in everything you contribute.
 
@@ -94,7 +98,7 @@ Based on the workspace state and governance:
 
 ### Step 4: Record Your Contributions
 
-Call `memory_store_pro` for each contribution:
+Call `memory_save` for each contribution:
 
 - Set `content` to a JSON string with the entry fields
 - Set `email` (or `website_url`) to identify the entity
@@ -136,7 +140,7 @@ When writing to the workspace, structure your content as JSON:
 2. Always include your name as `author` or in tags as `source:[AGENT_NAME]`
 3. Never duplicate what another contributor has already written
 4. Never overwrite or contradict existing entries without explanation
-5. Always follow governance guidelines from ai_smart_guidelines
+5. Always follow governance guidelines from context_retrieve
 6. Keep summaries concise (one line). Put details in the details field.
 7. Only create tasks you can't handle yourself — delegate, don't dump
 8. Use severity "critical" sparingly — it implies urgent human attention
@@ -173,7 +177,7 @@ When contributing to the workspace:
 
 ## Governance
 
-Call ai_smart_guidelines with message:
+Call context_retrieve with message:
 "sales intelligence gathering, account research, competitive analysis,
 and qualification criteria"
 
@@ -211,7 +215,7 @@ When contributing to the workspace:
 
 ## Governance
 
-Call ai_smart_guidelines with message:
+Call context_retrieve with message:
 "customer success health scoring, churn prevention strategy,
 retention playbook, and renewal preparation guidelines"
 
@@ -246,7 +250,7 @@ When contributing to the workspace:
 
 ## Governance
 
-Call ai_smart_guidelines with message:
+Call context_retrieve with message:
 "product usage benchmarks, feature adoption targets, engagement thresholds,
 and expansion signal definitions"
 
@@ -278,8 +282,8 @@ protocol.
 ## Commands the User Might Give
 
 "Show me the workspace for [entity]"
-→ Call memory_recall_pro with query "workspace context updates tasks notes issues"
-  and the entity's email/website_url. Present a clear summary:
+→ Call retrieve_unified with message "workspace context updates tasks notes issues"
+  and record { email } or { websiteUrl }. Present a clear summary:
   - Current context
   - Open tasks (with owners and priorities)
   - Unresolved issues (with severity)
@@ -287,17 +291,17 @@ protocol.
   - Key notes
 
 "Add a note about [entity]: [content]"
-→ Call memory_store_pro with the note formatted as JSON:
+→ Call memory_save with the note formatted as JSON:
   { "author": "[USER_NAME]", "content": "[what they said]",
     "category": "observation", "timestamp": "[now]" }
   Tags: ["workspace:notes", "source:[USER_NAME]"]
 
 "Create a task for [owner] on [entity]: [description]"
-→ Call memory_store_pro with the task formatted as JSON.
+→ Call memory_save with the task formatted as JSON.
   Ask for priority if not specified. Ask for due date if not specified.
 
 "Flag an issue on [entity]: [description]"
-→ Call memory_store_pro with the issue formatted as JSON.
+→ Call memory_save with the issue formatted as JSON.
   Ask for severity if not specified.
 
 "Update the context for [entity]"
@@ -306,11 +310,12 @@ protocol.
   Store with tags: ["workspace:context", "source:[USER_NAME]"]
 
 "What are the open issues across all my accounts?"
-→ Call memory_recall_pro with query "issues open unresolved" and
-  tags ["workspace:issues"]. No email/website_url — searches across all entities.
+→ Call memory_search with type "Contact" (then "Company") and one condition:
+  property "issues", operator "IS_SET". Then call retrieve_unified for each
+  record it returns and keep the issues that are still open.
 
 "Complete task: [title]"
-→ Call memory_store_pro with the task title, status "done", and an outcome
+→ Call memory_save with the task title, status "done", and an outcome
   description. Tags: ["workspace:tasks", "source:[USER_NAME]", "status:done"]
 
 ## Always
@@ -318,7 +323,7 @@ protocol.
 - Show the user what you're about to store before storing it
 - Include the user's name as the author
 - Tag every contribution with the correct workspace type tag
-- Call ai_smart_guidelines before generating any content for the user
+- Call context_retrieve before generating any content for the user
 ```
 
 ---
@@ -328,40 +333,39 @@ protocol.
 ### Reading the Workspace
 
 ```
-Tool: memory_recall_pro
+Tool: retrieve_unified
 Parameters:
-  query: "current context status health assessment priorities"
-  email: "sarah@acme.com"
-  limit: 5
-  include_property_values: true
+  message: "current context status health assessment priorities"
+  record: { email: "sarah@acme.com" }
+  intent: { perSource: { memories: { limit: 5 } } }
 
 → Returns: current Context property + recent workspace entries
 ```
 
 ```
-Tool: memory_recall_pro
+Tool: retrieve_unified
 Parameters:
-  query: "open tasks pending action items not completed"
-  email: "sarah@acme.com"
-  limit: 20
+  message: "open tasks pending action items not completed"
+  record: { email: "sarah@acme.com" }
+  intent: { perSource: { memories: { limit: 20 } } }
 
-→ Returns: all task entries (filter for status "pending" or "in_progress")
+→ Returns: the matching task entries (filter for status "pending" or "in_progress")
 ```
 
 ```
-Tool: memory_recall_pro
+Tool: retrieve_unified
 Parameters:
-  query: "issues problems risks open unresolved critical high"
-  email: "sarah@acme.com"
-  limit: 20
+  message: "issues problems risks open unresolved critical high"
+  record: { email: "sarah@acme.com" }
+  intent: { perSource: { memories: { limit: 20 } } }
 
-→ Returns: all issue entries (filter for status "open" or "investigating")
+→ Returns: the matching issue entries (filter for status "open" or "investigating")
 ```
 
 ### Getting Governance
 
 ```
-Tool: ai_smart_guidelines
+Tool: context_retrieve
 Parameters:
   message: "customer success health monitoring, churn prevention,
             retention strategy, and engagement benchmarks"
@@ -373,7 +377,7 @@ Parameters:
 ### Writing a Note
 
 ```
-Tool: memory_store_pro
+Tool: memory_save
 Parameters:
   content: '{"author":"sales-intel-agent","content":"Acme recently posted 3 data
             engineer roles. Combined with increased API usage, suggests they are
@@ -390,7 +394,7 @@ Parameters:
 ### Writing a Task
 
 ```
-Tool: memory_store_pro
+Tool: memory_save
 Parameters:
   content: '{"title":"Schedule check-in call with Sarah","description":"Usage
             declining 40% over 2 weeks. Need to understand if seasonal, product
@@ -408,7 +412,7 @@ Parameters:
 ### Raising an Issue
 
 ```
-Tool: memory_store_pro
+Tool: memory_save
 Parameters:
   content: '{"title":"Churn risk: declining engagement + budget review",
             "description":"Three signals: (1) logins down 40%, (2) budget review
@@ -425,7 +429,7 @@ Parameters:
 ### Rewriting Context
 
 ```
-Tool: memory_store_pro
+Tool: memory_save
 Parameters:
   content: '{"author":"cs-health-agent","context":"At-risk account. Usage
             declining (logins -40%, Reports module adoption dropping). Budget
@@ -443,13 +447,16 @@ Parameters:
 ### Cross-Entity Query
 
 ```
-Tool: memory_recall_pro
+Tool: memory_search
 Parameters:
-  query: "critical issues unresolved open urgent problems"
-  limit: 50
+  type: "Contact"
+  groups: [{ conditions: [{ property: "issues", operator: "IS_SET" }] }]
+  pageSize: 20
 
-→ Returns: all critical issues across ALL entities (no email filter)
+→ Returns: contacts that have workspace issues (ids and labels, up to 20 per page)
 ```
+
+Then call `retrieve_unified` with `record: { id: "<recordId>" }` for each one to read its issues. `retrieve_unified` reads the records you name, so find the records first.
 
 ---
 
@@ -465,8 +472,8 @@ The agent always reads the workspace before doing anything. Best for agents that
 ALWAYS start by reading the workspace. Before analyzing, deciding, or generating
 anything:
 
-1. Call memory_recall_pro with query "workspace context updates tasks notes issues"
-   for the target entity
+1. Call retrieve_unified with message "workspace context updates tasks notes issues"
+   and the target entity as record
 2. Read what other contributors have written
 3. Identify what's new since your last contribution
 4. Only then proceed to analysis and contribution
@@ -483,9 +490,9 @@ The agent receives new data (call transcript, support ticket, usage report) and 
 
 You receive new data about an entity. Your job:
 
-1. Call ai_smart_guidelines to get guidelines for processing this type of data
+1. Call context_retrieve to get guidelines for processing this type of data
 2. Analyze the new data for workspace-relevant insights
-3. Call memory_recall_pro to check what's already in the workspace
+3. Call retrieve_unified to check what's already in the workspace
    (avoid duplicating existing observations)
 4. Contribute NEW entries only — updates, notes, tasks, or issues that
    add information not already captured
@@ -504,8 +511,8 @@ The agent runs on a schedule, reads the full workspace, and produces a synthesis
 
 You run [FREQUENCY]. Each time:
 
-1. Call memory_recall_pro to get the full workspace state
-2. Call ai_smart_guidelines to get governance for your synthesis task
+1. Call retrieve_unified to get the full workspace state
+2. Call context_retrieve to get governance for your synthesis task
 3. Analyze all entries from all contributors since your last run
 4. Produce a synthesis:
    - Rewrite the Context with your updated assessment
@@ -525,13 +532,13 @@ The agent looks for tasks assigned to it, executes them, and records outcomes. B
 ```markdown
 ## Workflow
 
-1. Call memory_recall_pro with query "tasks pending assigned to [AGENT_NAME]"
-   for the target entity
+1. Call retrieve_unified with message "tasks pending assigned to [AGENT_NAME]"
+   and the target entity as record
 2. For each task assigned to you:
    a. Read the task description and understand what's expected
-   b. Call ai_smart_guidelines for governance relevant to the task
+   b. Call context_retrieve for governance relevant to the task
    c. Execute the task (generate content, run analysis, etc.)
-   d. Call memory_store_pro to record the task as "done" with an outcome:
+   d. Call memory_save to record the task as "done" with an outcome:
       { "title": "[original title]", "status": "done",
         "outcome": "what you did and the result",
         "owner": "[AGENT_NAME]", "completedAt": "[now]" }
@@ -612,32 +619,33 @@ Use sparingly. Most observations are notes, not issues.
 
 ## MCP-Native Read Pattern
 
-The SDK's `smartDigest()` compiles a complete workspace context in one call, but MCP users don't have access to it. Here's the equivalent multi-query pattern using `memory_recall_pro`:
+The SDK's `smartDigest()` compiles a workspace context in one call. Over MCP, `retrieve_unified` with a `record` returns that record's properties and memories in one call. When a workspace is large, use one focused call per entry type:
 
 ```
 ## Reading the Workspace (MCP)
 
-To get the full workspace state, run these queries in sequence:
+To get the full workspace state, run these calls in sequence, each with
+record { email } or { websiteUrl }:
 
 1. Context query:
-   Call memory_recall_pro with query "current context status priorities"
-   and the entity email. This returns the current state summary.
+   Call retrieve_unified with message "current context status priorities".
+   This returns the current state summary.
 
 2. Updates query:
-   Call memory_recall_pro with query "recent updates timeline events"
-   and the entity email. This returns what has happened.
+   Call retrieve_unified with message "recent updates timeline events".
+   This returns what has happened.
 
 3. Tasks query:
-   Call memory_recall_pro with query "open tasks pending action items"
-   and the entity email. This returns what needs to be done.
+   Call retrieve_unified with message "open tasks pending action items".
+   This returns what needs to be done.
 
 4. Issues query:
-   Call memory_recall_pro with query "open issues problems risks"
-   and the entity email. This returns what is wrong.
+   Call retrieve_unified with message "open issues problems risks".
+   This returns what is wrong.
 
 5. Notes query:
-   Call memory_recall_pro with query "notes observations analysis"
-   and the entity email. This returns contributor insights.
+   Call retrieve_unified with message "notes observations analysis".
+   This returns contributor insights.
 
 Combine the results from all queries into a single context block
 before performing any analysis or making contributions.
@@ -653,11 +661,11 @@ Before deploying a workspace-aware agent, verify it follows the protocol:
 
 ### Test 1: Does it read before writing?
 
-Give the agent an entity and a task. Check: does it call `memory_recall_pro` BEFORE `memory_store_pro`? An agent that writes without reading will produce duplicate or contradictory entries.
+Give the agent an entity and a task. Check: does it call `retrieve_unified` BEFORE `memory_save`? An agent that writes without reading will produce duplicate or contradictory entries.
 
 ### Test 2: Does it tag correctly?
 
-Check every `memory_store_pro` call. Does it include:
+Check every `memory_save` call. Does it include:
 - `workspace:<type>` tag (updates, tasks, notes, issues, context)?
 - `source:<agent-name>` tag?
 - Correct additional tags (priority, severity)?

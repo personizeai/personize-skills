@@ -212,7 +212,7 @@ This returns all entities due for their next step. The properties ARE the task q
 - Healthcare: appointment-follow-up, chronic-care, preventive-outreach
 - Education: enrollment, alumni-engagement, student-retention
 
-**Anti-pattern:** Hardcoding vertical logic in code. Governance guidelines are editable by humans and evolvable by `governance_smart_update`. Code isn't.
+**Anti-pattern:** Hardcoding vertical logic in code. Governance guidelines are editable by humans and evolvable by `context_save`. Code isn't.
 
 ---
 
@@ -328,7 +328,7 @@ Measure (query interaction ledger)
 - Which time-of-day/day-of-week gets best engagement? (group by timestamp)
 
 **How to feed back:**
-- Strong signal (>50 data points, >2x difference): propose `governance_smart_update` with evidence
+- Strong signal (>50 data points, >2x difference): propose a `context_save` with evidence (`strategy: 'suggest'` previews it)
 - Weak signal (<50 data points): store as self-memory for future reference, don't change governance yet
 - Conflicting signals: surface to user, don't auto-apply
 

@@ -62,12 +62,12 @@ await client.mcps.create({ name: 'Tools', serverUrl: 'https://mcp.acme.com/sse',
 
 | What | SDK Method | MCP Tool |
 |------|-----------|----------|
-| Memorize (AI extraction) | `client.memory.memorize(opts)` | `memory_store_pro` |
-| Smart Recall (semantic) | `client.memory.smartRecall(opts)` | `smartRecall` |
+| Memorize (AI extraction) | `client.memory.memorize(opts)` | `memory_save` |
+| Smart Recall (semantic) | `client.memory.smartRecall(opts)` | `retrieve_unified` |
 | Recall (direct) | `client.memory.recall(opts)` | -- |
 | Search / filter | `client.memory.search(opts)` | `memory_search` |
-| Smart Digest | `client.memory.smartDigest(opts)` | `memory_digest` |
-| Batch memorize | `client.memory.memorizeBatch(opts)` | `memory_batch_store` |
+| Smart Digest | `client.memory.smartDigest(opts)` | `retrieve_unified` with a `record` |
+| Batch memorize | `client.memory.memorizeBatch(opts)` | `memory_save` with `items[]` (small batches) |
 | Update property | `client.memory.update(opts)` | `memory_update_property` |
 | Get properties | `client.memory.properties(opts)` | `memory_get_properties` |
 | Find similar | `client.memory.similar(opts)` | `memory_find_similar` |
@@ -99,14 +99,16 @@ const digest = await client.memory.smartDigest({
 
 | What | SDK Method | MCP Tool |
 |------|-----------|----------|
-| List guidelines | `client.guidelines.list()` | `guideline_list` |
-| Read guideline | `client.guidelines.getStructure(id)` | `guideline_read` |
-| Create guideline | `client.guidelines.create(opts)` | `guideline_create` |
-| Update guideline | `client.guidelines.update(id, opts)` | `guideline_update` |
-| Delete guideline | `client.guidelines.delete(id)` | `guideline_delete` |
-| Smart Guidelines | `client.ai.smartGuidelines(opts)` | `ai_smart_guidelines` |
-| Smart Update | `client.guidelines.smartUpdate(opts)` | `governance_smart_update` |
-| Attachments | `.listAttachments()`, `.getAttachmentContent()`, `.uploadAttachment()`, `.deleteAttachment()` | `guideline_attachment_*` |
+| List guidelines | `client.guidelines.list()` | `context_manage({op:'list', ...})` |
+| Read guideline | `client.guidelines.getStructure(id)` | `context_manage({op:'read', ...})` |
+| Create guideline | `client.guidelines.create(opts)` | `context_manage({op:'create', ...})` |
+| Update guideline | `client.guidelines.update(id, opts)` | `context_manage({op:'update', ...})` |
+| Delete guideline | `client.guidelines.delete(id)` | `context_manage({op:'delete', ...})` |
+| Smart Guidelines | `client.ai.smartGuidelines(opts)` | `context_retrieve` |
+| Smart Update | `client.guidelines.smartUpdate(opts)` | `context_save` |
+| Attachments | `.listAttachments()`, `.getAttachmentContent()`, `.uploadAttachment()`, `.deleteAttachment()` | `context_attachment_*` |
+
+**MCP profiles:** a default connection has `context_retrieve`. `context_manage`, `context_save` and `context_attachment_*` need `?profile=workflow_pro` or higher (`agent`, `admin`).
 
 **Modes:** `fast` (embedding, ~200ms, 0.1 cr) | `deep` (LLM, ~3s, 0.5 cr)
 

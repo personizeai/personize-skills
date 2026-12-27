@@ -6,7 +6,7 @@ Patterns for managing guidelines when multiple developers, agents, or team membe
 
 ## Version History
 
-Every guideline update is automatically tracked. Use `client.guidelines.history(id)` (SDK) or `guideline_history` (MCP) to review what changed, who changed it, and why.
+Every guideline update is automatically tracked. Use `client.guidelines.history(id)` (SDK) or `context_manage({op:'history', guidelineId})` (MCP) to review what changed, who changed it, and why.
 
 **Important:** Each history entry includes the **full variable content snapshot** at that point in time (`entry.payload.value`). This can be very large. Always start with `limit: 1` and let the user decide whether to go deeper.
 

@@ -66,12 +66,12 @@ Connect Personize MCP server in your client/tool using:
 - auth via API key/OAuth per tool
 
 Common MCP tools:
-- `guideline_list`
-- `guideline_read`
-- `guideline_create`
-- `guideline_update`
-- `guideline_history`
-- `ai_smart_guidelines`
+- `context_retrieve`: fetch the guidelines for a task (default connection)
+- `context_manage`: `op` is `list`, `read`, `create`, `update`, `delete` or `history`
+- `context_save`: create or update a guideline from raw material
+- `context_attachment_*`: files attached to a guideline
+
+Everything except `context_retrieve` needs `?profile=workflow_pro`, `?profile=agent` or `?profile=admin` on the MCP URL.
 
 ## 6. Governance Auto-Learn in CI
 

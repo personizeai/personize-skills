@@ -45,17 +45,17 @@ This skill works identically whether the LLM accesses memory via the **SDK** (co
 | Interface | How it works | Best for |
 |---|---|---|
 | **SDK** (`@personize/sdk`) — v1.1 namespace | `client.v1_1.memory.save()`, `client.v1_1.memory.retrieve()`, etc. | Scripts, CI/CD, IDE agents, recipes |
-| **MCP** (Model Context Protocol) | `memory_save`, `smartRecall` / `retrieve_unified`, `ai_smart_guidelines` tools | Claude Desktop, ChatGPT, Cursor, any MCP-compatible client |
+| **MCP** (Model Context Protocol) | `memory_save`, `retrieve_unified`, `context_retrieve` tools | Claude Desktop, ChatGPT, Cursor, any MCP-compatible client |
 
 **MCP tools map to SDK methods (v1.1):**
 
 | SDK Method (v1.1) | MCP Tool | Purpose |
 |---|---|---|
 | `client.v1_1.memory.save(opts)` | `memory_save(content, email, ...)` | Store data with AI extraction. Pass `shape: 'shortform' \| 'document'` (default: `'shortform'`). |
-| `client.v1_1.memory.retrieve(opts)` | `smartRecall(query, email, ...)` or `retrieve_unified` | Semantic search (recommended for agents). The simple `memory_retrieve` MCP tool is **hidden by default** — use `smartRecall`. |
-| `client.v1_1.memory.smartDigest(opts)` | `memory_digest(email, ...)` | Compiled entity context (properties + memories) |
-| `client.v1_1.memory.search(opts)` | *(SDK only)* | Filter and export records |
-| `client.v1_1.memory.saveBatch(opts)` / `import(opts)` | *(SDK only — `memory_batch_store` MCP tool is hidden by default)* | Batch sync. Use `saveBatch` for small batches; use `import` for ETL with per-property `extract` control. |
+| `client.v1_1.memory.retrieve(opts)` | `retrieve_unified(message, record, mode)` | Semantic search (recommended for agents). `record` is an object such as `{ email: '...' }`, `{ websiteUrl: '...' }` or `{ id: '...' }`. |
+| `client.v1_1.memory.smartDigest(opts)` | `retrieve_unified(record)`, default `mode='scout'` | Entity context (properties + memories). Use `mode='brief'` with a `message` for a written answer. |
+| `client.v1_1.memory.search(opts)` | `memory_search(type, groups, ...)` (up to 20 records per call) | Filter records. Use the SDK to export. |
+| `client.v1_1.memory.saveBatch(opts)` / `import(opts)` | `memory_save(items=[...])` for a small batch; otherwise SDK only | Batch sync. Use `saveBatch` for small batches; use `import` for ETL with per-property `extract` control. |
 | `client.v1_1.memory.manage.update(id, opts)` | `memory_update_property(email, ...)` | Update property or freeform memory (REST: `PATCH /memory/manage/:id`). Supports conditional writes + array ops. |
 | `client.v1_1.memory.manage.bulkUpdate(opts)` | *(SDK only)* | Update multiple properties at once |
 | `client.v1_1.memory.manage.delete(id)` | *(SDK only — REST: `DELETE /memory/manage/:id`)* | Soft-delete memories (30-day recovery) |
@@ -63,14 +63,18 @@ This skill works identically whether the LLM accesses memory via the **SDK** (co
 | `client.v1_1.memory.manage.cancelDeletion(opts)` | *(SDK only)* | Cancel pending soft-delete |
 | `client.v1_1.memory.manage.history(id)` | *(SDK only — REST: `GET /memory/manage/:id/history`)* | Query property change history |
 | `client.v1_1.memory.queryProperties(opts)` | *(SDK only)* | LLM-powered structured property search |
-| `client.v1_1.memory.filterByProperty(opts)` | *(SDK only)* | Deterministic property filter (no LLM) |
-| `client.v1_1.context.save({ type, ... })` | `context_save` | Save a typed document (guideline, playbook, reference, template, brief). See "Document save" below. |
+| `client.v1_1.memory.filterByProperty(opts)` | `memory_filter_by_property` | Deterministic property filter (no LLM) |
+| `client.v1_1.context.save({ type, ... })` | `context_save`, or `memory_save(shape='document', type, name, content)` on a default connection | Save a typed document (guideline, playbook, reference, template, brief). See "Document save" below. |
 | `client.v1_1.context.doctypes.list()` | *(SDK / CLI)* | List PG-backed doc-type registry (`GET /context/manage/doc-types`) |
-| `client.ai.smartGuidelines(opts)` | `ai_smart_guidelines(message)` | Fetch guidelines by topic |
+| `client.ai.smartGuidelines(opts)` | `context_retrieve(message)` | Fetch guidelines by topic |
 | `client.v1_1.memory.similar()` | `memory_find_similar` | Find records similar to a seed record |
 | `client.v1_1.memory.segment()` | `memory_segment` | Bucket records into similarity tiers |
 
-> **MCP tools hidden by default in v1.1:** `memory_retrieve` (simple direct lookup) and `memory_batch_store` are no longer surfaced to agents by default. Use `smartRecall` for retrieval (it composes the direct + semantic paths) and the **`/memory/import` API / SDK `import()` / CLI `personize v1.1 memory save-batch`** for bulk ingest. Both tools are still callable for advanced sessions that explicitly enable them.
+> **MCP profiles:** a default connection has `memory_save`, `retrieve_unified`, `memory_search`, `memory_get_properties`, `memory_update_property` and `context_retrieve`. `memory_find_similar`, `memory_segment` and `context_save` need `?profile=workflow_pro` or higher; `memory_filter_by_property` needs `?profile=agent` or higher. Some connections list `memory_retrieve` instead of `retrieve_unified`; it takes the same `mode`, `record` and `message`.
+>
+> For bulk ingest, use the **`/memory/import` API / SDK `import()` / CLI `personize v1.1 memory save-batch`**.
+>
+> If your connection does not list `context_retrieve`, get guidelines with `retrieve_unified(message='...', sources={documents:true, memories:false})`.
 
 ### MCP-Only Feature: Self-Memory (`about='self'`)
 
@@ -84,7 +88,7 @@ MCP tools support an `about` parameter that the SDK does not expose directly:
 memory_save(content="I prefer formal communication. My timezone is PST.", about="self")
 
 // MCP: Recall user preferences
-smartRecall(query="What are my preferences and working style?", about="self", generate_answer=true)
+retrieve_unified(mode="brief", about="self", message="What are my preferences and working style?")
 ```
 
 ### v1.1 surface — what's canonical, what's deprecated
@@ -92,7 +96,7 @@ smartRecall(query="What are my preferences and working style?", about="self", ge
 | Old (v1, DEPRECATED — sunset **2026-07-15**) | New (v1.1 canonical) |
 |---|---|
 | `memory_store_pro` (MCP) | `memory_save` |
-| `memory_recall_pro` (MCP) | `smartRecall` (preferred for agents) or `retrieve_unified` |
+| `memory_recall_pro` (MCP) | `retrieve_unified` |
 | `client.memory.memorize(...)` (SDK) | `client.v1_1.memory.save(...)` |
 | `client.memory.smartRecall(...)` (SDK) | `client.v1_1.memory.retrieve(...)` |
 | `client.memory.memorizeBatch(...)` (SDK) | `client.v1_1.memory.saveBatch(...)` or `client.v1_1.memory.import(...)` |
@@ -103,7 +107,7 @@ smartRecall(query="What are my preferences and working style?", about="self", ge
 v1 endpoints continue to work and respond with RFC 8594 `Deprecation` + `Sunset` headers until 2026-07-15. After that date, only v1.1 is supported.
 
 **When reading this skill document:**
-- If you're connected via **MCP**, use the v1.1 MCP tool names (`memory_save`, `smartRecall`, `memory_digest`, ...)
+- If you're connected via **MCP**, use the v1.1 MCP tool names (`memory_save`, `retrieve_unified`, `memory_search`, ...)
 - If you're running via **SDK**, use the `client.v1_1.memory.*` namespace
 - All workflows, rules, and best practices apply equally to both interfaces
 
@@ -755,7 +759,7 @@ const client = new Personize({ secretKey: process.env.PERSONIZE_SECRET_KEY! });
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| `v1_1.memory.retrieve(opts)` | `POST /api/v1.1/memory/retrieve` | Semantic search with reflection + answer gen (recommended). MCP: `smartRecall`. |
+| `v1_1.memory.retrieve(opts)` | `POST /api/v1.1/memory/retrieve` | Semantic search with reflection + answer gen (recommended). MCP: `retrieve_unified`. |
 | `v1_1.memory.smartDigest(opts)` | `POST /api/v1.1/memory/digest` | Compiled entity context (properties + memories) |
 | `v1_1.memory.search(opts)` | `POST /api/v1.1/memory/search` | Filter and export records |
 | `ai.smartGuidelines(opts)` | `POST /api/v1.1/ai/smart-guidelines` | Fetch governance variables by topic |
@@ -956,7 +960,7 @@ Entity types define the schema for your memory records (Contact, Company, Employ
 | `client.entityTypes.update(id, opts)` | `PATCH /api/v1/entities/:id` | admin only |
 | `client.entityTypes.archive(id)` | `DELETE /api/v1/entities/:id` | admin only |
 
-> **Note:** MCP does not currently expose entity type management tools. Use the SDK or REST API directly.
+> **Note:** MCP exposes `entity_type_get`, `entity_type_update` and `entity_type_archive` on `?profile=admin` connections only. Otherwise use the SDK or REST API directly.
 
 ### Key Parameters -- `update()`
 

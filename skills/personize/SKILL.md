@@ -34,6 +34,8 @@ const me = await client.me(); // verify auth + see org info
 
 > **Personize Private:** use the granular names instead: `collection_list`, `collection_create`, `collection_update`, `collection_delete`, `collection_delete_property`, `context_manage_list` / `context_manage_read` / `context_manage_history`.
 
+> **Which MCP tools you see depends on the connection profile.** `collection` needs `?profile=agent` or `?profile=admin`; the organization, member, entity type, MCP server and destination tools need `?profile=admin`. See [MCP Tool Reference](#mcp-tool-reference).
+
 | What | SDK Method | MCP Tool | Cost |
 |------|-----------|----------|------|
 | Get org info | `client.organizations.get()` | `organization_get` | Free |
@@ -105,25 +107,25 @@ await client.destinations.test(dest.data.id);
 
 | What | SDK Method | MCP Tool | Cost |
 |------|-----------|----------|------|
-| Memorize (AI extraction) | `client.memory.memorize(opts)` | `memory_store_pro` | Tiered |
-| Smart Recall (semantic) | `client.memory.smartRecall(opts)` | `smartRecall`, `memory_recall_pro` | Tiered |
-| Recall (direct lookup) | `client.memory.recall(opts)` | -- | Free |
+| Memorize (AI extraction) | `client.memory.memorize(opts)` | `memory_save` | Tiered |
+| Smart Recall (semantic) | `client.memory.smartRecall(opts)` | `retrieve_unified` | Tiered |
+| Recall (direct lookup) | `client.memory.recall(opts)` | `memory_get_properties` (property values only) | Free |
 | Search / filter records | `client.memory.search(opts)` | `memory_search` | Free |
-| Smart Digest (compiled) | `client.memory.smartDigest(opts)` | `memory_digest` | Tiered |
-| Batch memorize | `client.memory.memorizeBatch(opts)` | `memory_batch_store` | Tiered |
+| Smart Digest (compiled) | `client.memory.smartDigest(opts)` | `retrieve_unified` with a `record` (`mode: 'brief'` adds a written answer) | Tiered |
+| Batch memorize | `client.memory.memorizeBatch(opts)` | `memory_save` with `items[]` for a small batch; use the SDK for large imports | Tiered |
 | Update property | `client.memory.update(opts)` | `memory_update_property` | Free |
 | Bulk update | `client.memory.bulkUpdate(opts)` | -- | Free |
 | Get properties | `client.memory.properties(opts)` | `memory_get_properties` | Free |
 | Property history | `client.memory.propertyHistory(opts)` | -- | Free |
 | Query properties (LLM) | `client.memory.queryProperties(opts)` | -- | Tiered |
-| Filter by property | `client.memory.filterByProperty(opts)` | -- | Free |
+| Filter by property | `client.memory.filterByProperty(opts)` | `memory_filter_by_property` | Free |
 | Find similar records | `client.memory.similar(opts)` | `memory_find_similar` | Tiered |
 | Segment records | `client.memory.segment(opts)` | `memory_segment` | Tiered |
 | Delete memories | `client.memory.delete(opts)` | -- | Free |
 | Delete record | `client.memory.deleteRecord(opts)` | -- | Free |
 | Cancel deletion | `client.memory.cancelDeletion(opts)` | -- | Free |
 | Update keys | `client.memory.updateKeys(opts)` | `update_keys` | Free |
-| Update keys batch | `client.memory.updateKeysBatch(opts)` | -- | Free |
+| Update keys batch | `client.memory.updateKeysBatch(opts)` | `update_keys_batch` | Free |
 | List keys | `client.memory.listKeys(opts)` | `list_keys` | Free |
 | Delete keys | `client.memory.deleteKeys(opts)` | `delete_keys` | Free |
 
@@ -220,20 +222,22 @@ const [guidelines, digest, recall] = await Promise.all([
 
 | What | SDK Method | MCP Tool | Cost |
 |------|-----------|----------|------|
-| List guidelines | `client.guidelines.list()` | `guideline_list` | Free |
-| Read structure | `client.guidelines.getStructure(id)` | `guideline_read` (no header) | Free |
-| Read section | `client.guidelines.getSection(id, { header })` | `guideline_read` (with header) | Free |
-| Create guideline | `client.guidelines.create(opts)` | `guideline_create` | Free |
-| Update guideline | `client.guidelines.update(id, opts)` | `guideline_update` | Free |
-| Delete guideline | `client.guidelines.delete(id)` | `guideline_delete` | Free |
-| Guideline history | `client.guidelines.history(id)` | -- | Free |
-| Smart Guidelines | `client.ai.smartGuidelines(opts)` | `ai_smart_guidelines` | 0.1-0.5 cr |
+| List guidelines | `client.guidelines.list()` | `context_manage({op:'list', ...})` | Free |
+| Read structure | `client.guidelines.getStructure(id)` | `context_manage({op:'read', guidelineId})` | Free |
+| Read section | `client.guidelines.getSection(id, { header })` | `context_manage({op:'read', guidelineId, header})` | Free |
+| Create guideline | `client.guidelines.create(opts)` | `context_manage({op:'create', name, value, ...})` | Free |
+| Update guideline | `client.guidelines.update(id, opts)` | `context_manage({op:'update', guidelineId, historyNote, ...})` | Free |
+| Delete guideline | `client.guidelines.delete(id)` | `context_manage({op:'delete', guidelineId})` | Free |
+| Guideline history | `client.guidelines.history(id)` | `context_manage({op:'history', guidelineId})` | Free |
+| Smart Guidelines | `client.ai.smartGuidelines(opts)` | `context_retrieve` | 0.1-0.5 cr |
 | **Retrieve (new canonical)** | **`client.context.retrieve(opts)`** | **`context_retrieve`** | **0.1-0.5 cr** |
 | Smart Update | `client.context.save(opts)` | `context_save` | Tiered |
-| List attachments | `client.guidelines.listAttachments(id)` | `guideline_attachment_list` | Free |
-| Read attachment | `client.guidelines.getAttachmentContent(id, attachId)` | `guideline_attachment_read` | Free |
-| Upload attachment | `client.guidelines.uploadAttachment(id, opts)` | `guideline_attachment_upload` | Free |
-| Delete attachment | `client.guidelines.deleteAttachment(id, attachId)` | `guideline_attachment_delete` | Free |
+| List attachments | `client.guidelines.listAttachments(id)` | `context_attachment_list` | Free |
+| Read attachment | `client.guidelines.getAttachmentContent(id, attachId)` | `context_attachment_read` | Free |
+| Upload attachment | `client.guidelines.uploadAttachment(id, opts)` | `context_attachment_upload` | Free |
+| Delete attachment | `client.guidelines.deleteAttachment(id, attachId)` | `context_attachment_delete` | Free |
+
+> **On a default MCP connection**, `context_retrieve` is the tool for guidelines. `context_manage`, `context_save` and `context_attachment_*` need `?profile=workflow_pro`, `?profile=agent` or `?profile=admin`.
 
 ### Smart Guidelines Modes
 
@@ -523,34 +527,43 @@ for await (const acct of client.salesforce.queryAll<{ Id: string; Name: string }
 
 ## MCP Tool Reference
 
-Complete mapping of every MCP tool to its SDK method.
+How the main MCP tools map to SDK methods. The tools you see depend on the connection profile, set with `?profile=` on the MCP URL:
+
+| Profile | What it adds |
+|---------|--------------|
+| default (`workflow`) | `memory_save`, `memory_upsert`, `retrieve_unified`, `memory_search`, `memory_get_properties`, `memory_update_property`, `memory_update_properties`, `context_retrieve`, `personize_md`, `personize_cookbook`, agent runs and sweeps |
+| `workflow_pro` | `context_manage`, `context_save`, `context_attachment_*`, `memory_find_similar`, `memory_segment`, `update_keys`, `data_export` |
+| `agent` | `collection`, `delete_resource` (permanent delete), `list_keys`, `delete_keys`, `update_keys_batch`, `memory_filter_by_property` |
+| `admin` | Organization, member, entity type, MCP server, destination, notification, schedule and analytics tools |
+
+Each profile includes the ones above it. If a tool is missing, check the profile before anything else. Some connections list `memory_retrieve` instead of `retrieve_unified`; it takes the same `mode`, `record` and `message`.
 
 | MCP Tool | SDK Method | Category |
 |----------|-----------|----------|
-| `smartRecall` | `client.memory.smartRecall()` | Memory |
-| `memory_store_pro` | `client.memory.memorize()` | Memory |
-| `memory_recall_pro` | `client.memory.smartRecall()` | Memory |
-| `memory_digest` | `client.memory.smartDigest()` | Memory |
+| `memory_save` | `client.memory.memorize()`; `items[]` for a small `memorizeBatch()` | Memory |
+| `retrieve_unified` | `client.memory.smartRecall()` / `client.memory.smartDigest()` | Memory |
 | `memory_get_properties` | `client.memory.properties()` | Memory |
 | `memory_update_property` | `client.memory.update()` | Memory |
 | `memory_search` | `client.memory.search()` | Memory |
-| `memory_batch_store` | `client.memory.memorizeBatch()` | Memory |
+| `memory_filter_by_property` | `client.memory.filterByProperty()` | Memory |
 | `memory_find_similar` | `client.memory.similar()` | Memory |
 | `memory_segment` | `client.memory.segment()` | Memory |
 | `update_keys` | `client.memory.updateKeys()` | Memory |
 | `list_keys` | `client.memory.listKeys()` | Memory |
+| `update_keys_batch` | `client.memory.updateKeysBatch()` | Memory |
 | `delete_keys` | `client.memory.deleteKeys()` | Memory |
-| `ai_smart_guidelines` | `client.ai.smartGuidelines()` | Governance |
-| `guideline_list` | `client.guidelines.list()` | Governance |
-| `guideline_read` | `client.guidelines.getStructure()` / `.getSection()` | Governance |
-| `guideline_create` | `client.guidelines.create()` | Governance |
-| `guideline_update` | `client.guidelines.update()` | Governance |
-| `guideline_delete` | `client.guidelines.delete()` | Governance |
+| `context_retrieve` | `client.context.retrieve()` / `client.ai.smartGuidelines()` | Governance |
+| `context_manage({op:'list', ...})` | `client.guidelines.list()` | Governance |
+| `context_manage({op:'read', ...})` | `client.guidelines.getStructure()` / `.getSection()` | Governance |
+| `context_manage({op:'create', ...})` | `client.guidelines.create()` | Governance |
+| `context_manage({op:'update', ...})` | `client.guidelines.update()` | Governance |
+| `context_manage({op:'delete', ...})` | `client.guidelines.delete()` | Governance |
+| `context_manage({op:'history', ...})` | `client.guidelines.history()` | Governance |
 | `context_save` | `client.context.save()` | Governance |
-| `guideline_attachment_list` | `client.guidelines.listAttachments()` | Governance |
-| `guideline_attachment_read` | `client.guidelines.getAttachmentContent()` | Governance |
-| `guideline_attachment_upload` | `client.guidelines.uploadAttachment()` | Governance |
-| `guideline_attachment_delete` | `client.guidelines.deleteAttachment()` | Governance |
+| `context_attachment_list` | `client.guidelines.listAttachments()` | Governance |
+| `context_attachment_read` | `client.guidelines.getAttachmentContent()` | Governance |
+| `context_attachment_upload` | `client.guidelines.uploadAttachment()` | Governance |
+| `context_attachment_delete` | `client.guidelines.deleteAttachment()` | Governance |
 | `organization_get` | `client.organizations.get()` | Platform |
 | `organization_create` | `client.organizations.create()` | Platform |
 | `organization_update` | `client.organizations.update()` | Platform |
@@ -591,8 +604,8 @@ Complete mapping of every MCP tool to its SDK method.
 | `schedule_update` | `client.schedules.update()` | Scheduling |
 | `schedule_delete` | `client.schedules.delete()` | Scheduling |
 | `schedule_executions` | `client.schedules.executions()` | Scheduling |
-| `personize_context` | -- (bootstrapping) | System |
-| `personize_skill` | -- (skill loader) | System |
+| `personize_md` | -- (call first: org overview, collections, guideline index) | System |
+| `personize_cookbook` | -- (recipes and how-to guidance for a task) | System |
 | `list_organizations` | -- (org switcher) | System |
 | `select_organization` | -- (org switcher) | System |
 

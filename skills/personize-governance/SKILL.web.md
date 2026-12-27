@@ -142,7 +142,7 @@ const applied = await client.guidelines.smartUpdate({
 - You want conflict detection before writing
 - You're processing batch feedback, post-mortems, or policy changes
 
-**MCP tool:** `governance_smart_update`
+**MCP tool:** `context_save(instruction, material, type?, strategy?, ...)`. Its default strategy is `safe`; pass `strategy: 'suggest'` to preview without writing.
 
 ### ONBOARD — First-Time Setup
 
@@ -225,17 +225,21 @@ const guidelines = await client.ai.smartGuidelines({
 
 | SDK Method | MCP Tool | Purpose |
 |---|---|---|
-| `client.guidelines.list()` | `guideline_list` | List all guidelines |
-| `client.guidelines.getStructure(id)` | `guideline_read(id)` | Get section headings (TOC) |
-| `client.guidelines.getSection(id, { header })` | `guideline_read(id, header)` | Get section content |
-| `client.guidelines.create(payload)` | `guideline_create(...)` | Create new guideline |
-| `client.guidelines.update(id, payload)` | `guideline_update(...)` | Update guideline |
-| `client.guidelines.delete(id)` | `guideline_delete(id)` | Delete guideline |
-| `client.guidelines.history(id)` | `guideline_history(id)` | View change history |
-| `client.ai.smartGuidelines({ message })` | `ai_smart_guidelines(message)` | Fetch relevant guidelines |
+| `client.guidelines.list()` | `context_manage({op:'list'})` | List all guidelines |
+| `client.guidelines.getStructure(id)` | `context_manage({op:'read', guidelineId})` | Get section headings (TOC) |
+| `client.guidelines.getSection(id, { header })` | `context_manage({op:'read', guidelineId, header})` | Get section content |
+| `client.guidelines.create(payload)` | `context_manage({op:'create', name, value, ...})` | Create new guideline |
+| `client.guidelines.update(id, payload)` | `context_manage({op:'update', guidelineId, historyNote, ...})` | Update guideline |
+| `client.guidelines.delete(id)` | `context_manage({op:'delete', guidelineId})` | Delete guideline |
+| `client.guidelines.history(id)` | `context_manage({op:'history', guidelineId})` | View change history |
+| `client.ai.smartGuidelines({ message })` | `context_retrieve(message)` | Fetch relevant guidelines |
 | `client.organizations.getEmbeddingConfig()` | `embedding_config_get` | Show the org's BYO embedding model + lock status |
 | `client.organizations.listEmbeddingModels(provider?)` | `embedding_models_list(provider?)` | List 1536d models pickable on first set |
 | `client.organizations.setEmbeddingConfig({ provider, model, apiKey })` | `embedding_config_set(...)` | Set the org's embedding model (1536-only; live-probed; immutable once set) |
+
+> **MCP profiles:** a default connection has `context_retrieve`. `context_manage` and `context_save` need `?profile=workflow_pro` or higher (`agent`, `admin`). The `embedding_*` tools need `?profile=admin`.
+>
+> If your connection does not list `context_retrieve`, get guidelines with `retrieve_unified(message='...', sources={documents:true, memories:false})`.
 
 > **Embedding model (1536-only).** Memory vectors live in one 1536d space. Orgs on a custom-keys plan can BYO an embedding model **once** — it must emit 1536d (live-probed on set) and is **locked after the first set** (only the key can change). Default is Bedrock Titan v1. Switching models afterward requires re-embedding.
 
@@ -300,7 +304,7 @@ await client.notifications.broadcast({
 });
 ```
 
-> **Note:** MCP does not expose notification management tools. Use the SDK directly.
+> **Note:** MCP exposes `notification_*` tools (such as `notification_send` and `notification_list`) on `?profile=admin` connections only. Otherwise use the SDK directly.
 
 ---
 

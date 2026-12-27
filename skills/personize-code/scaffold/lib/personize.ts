@@ -16,7 +16,7 @@ export const personize = new Personize({
 /**
  * Generate AI content with Personize.
  *
- * Built-in tools (recall, memorize, smart_guidelines, guidelines, etc.)
+ * Built-in tools (memory_retrieve, memory_save, context_retrieve, etc.)
  * are available automatically — no configuration needed.
  *
  * External MCP servers connected via the Personize dashboard (Tavily, HubSpot, etc.)

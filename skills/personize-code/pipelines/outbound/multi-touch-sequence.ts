@@ -82,7 +82,7 @@ export const multiTouchSequence = task({
         `Instructions:`,
         `1. Use recall to review our FULL conversation history with this contact.`,
         `   Look for: previous emails sent, enrichment data, any known interests.`,
-        `2. Use smart_guidelines to get our follow-up email guidelines.`,
+        `2. Use context_retrieve to get our follow-up email guidelines.`,
         `3. Write a follow-up email that:`,
         `   - Does NOT repeat the same message as previous emails`,
         `   - Adds NEW value (case study, insight, relevant news)`,

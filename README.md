@@ -23,7 +23,7 @@ Persona-based design: instead of memorizing a list of feature skills, you load t
 | [personize-reference](./skills/personize-reference/) | Complete lookup layer for every API endpoint, SDK method, CLI command, and MCP tool — including schedules (`run_prompt` / `send_notification`) and CRM passthrough (HubSpot / Salesforce direct REST API via the org's managed OAuth connection). Cross-interface operation tables, error codes, response schemas, FAQ. | On-demand |
 | [personize-enabler](./skills/personize-enabler/) | Ready-to-execute resources: TypeScript scripts (CSV import, CRM sync, outreach, monitoring), n8n workflow templates, collection schema presets, governance guideline templates. **Grab, customize, and run.** | On-demand |
 
-**Why persona-based:** when you decompose a task in your head, you ask "Am I *acting* / *designing* / *looking up* / *executing*?" — those 4 verbs map directly to the 4 personas. One MCP tool call to `personize_skill(task)` routes by semantic relevance across all 4; you don't have to remember a long list of feature-skill names.
+**Why persona-based:** when you decompose a task in your head, you ask "Am I *acting* / *designing* / *looking up* / *executing*?" — those 4 verbs map directly to the 4 personas. One MCP tool call to `personize_cookbook(message)` routes by semantic relevance across all 4; you don't have to remember a long list of feature-skill names.
 
 `agent-core` is always loaded; the other three load on-demand based on relevance scoring.
 
@@ -68,9 +68,11 @@ cp -r skills/personize-enabler ~/.claude/skills/
 
 Restart your IDE. The skills become discoverable via your IDE's skill router.
 
-### Via the Personize Platform (`personize_skill` MCP tool)
+### Via the Personize Platform (`personize_cookbook` MCP tool)
 
-If your agent is connected to the Personize MCP server, all 4 personas are already available — `seed-platform-guidelines.ts` from the Personize backend uploads them to SmartContext. Call the `personize_skill` MCP tool with your task description and the platform returns the relevant persona sections plus on-demand attachment previews.
+If your agent is connected to the Personize MCP server, all 4 personas are already available. Call the `personize_cookbook` MCP tool with your task as `message` and the platform returns the relevant persona sections. To pick a persona yourself, add `focus`: `agent`, `architect`, `reference` or `enabler`. For an overview of your own organization, call `personize_md` first.
+
+If your connection does not list `personize_cookbook`, call `personize_md` with `topic: "bulk"` and your task as `message`.
 
 ### Direct download (any language, any agent)
 
@@ -97,7 +99,7 @@ When intent is ambiguous, this is how the personas line up against common reques
 | Grab a ready-to-run TypeScript script, n8n template, collection preset, or governance template | **personize-enabler** |
 | Build a durable pipeline (outbound sequence, CRM sync, daily digest, account monitor) | **personize-enabler** scripts + **personize-solution-architect** patterns |
 
-When you genuinely don't know which to load, just call the MCP tool: `personize_skill(task_description)` — semantic routing picks for you.
+When you genuinely don't know which to load, just call the MCP tool: `personize_cookbook(message)`. Semantic routing picks for you.
 
 ## API + SDK + CLI Tested Against
 

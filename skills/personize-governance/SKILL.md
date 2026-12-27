@@ -53,28 +53,32 @@ This skill works identically whether the LLM accesses guidelines via the **SDK**
 | Interface | How it works | Best for |
 |---|---|---|
 | **SDK** (`@personize/sdk`) | `client.guidelines.list()`, `client.guidelines.update()`, etc. | Scripts, CI/CD, IDE agents, recipes |
-| **MCP** (Model Context Protocol) | `guideline_list`, `guideline_read`, `guideline_create`, `guideline_update`, `guideline_delete` tools | Claude Desktop, ChatGPT, Cursor, any MCP-compatible client |
+| **MCP** (Model Context Protocol) | `context_retrieve` to fetch guidelines, `context_manage` to list, read, create, update and delete them | Claude Desktop, ChatGPT, Cursor, any MCP-compatible client |
 
-**MCP tools map 1:1 to SDK methods:**
+**How MCP tools map to SDK methods:**
 
 | SDK Method | MCP Tool | Purpose |
 |---|---|---|
-| `client.guidelines.list()` | `guideline_list` | List all guidelines (includes `governanceScope`) |
-| `client.guidelines.getStructure(id)` | `guideline_read(guidelineId)` | Get section headings (TOC) + `governanceScope` |
-| `client.guidelines.getSection(id, { header })` | `guideline_read(guidelineId, header)` | Get section content |
-| `client.guidelines.create(payload)` | `guideline_create(name, value, tags, description)` | Create new guideline |
-| `client.guidelines.update(id, payload)` | `guideline_update(guidelineId, value, updateMode, ...)` | Update guideline |
-| `client.guidelines.delete(id)` | `guideline_delete(guidelineId)` | Delete guideline |
-| `client.guidelines.history(id)` | `guideline_history(guidelineId)` | View change history |
-| `client.ai.smartGuidelines({ message })` | `ai_smart_guidelines(message)` | Verify/fetch guidelines |
-| `client.context.save(opts)` | `context_save(type, instruction, material, ...)` | AI-powered bulk create/update from raw material. With `target_ids`, default `update_mode` is `replace` (whole body); `append`/`section`/`appendToSection` available; name kept unless `name` passed |
-| `client.guidelines.uploadAttachment(id, opts)` | `guideline_attachment_upload` | Attach a file (script, config, template, etc.) to a guideline |
-| `client.guidelines.listAttachments(id)` | `guideline_attachment_list` | List all attachments on a guideline |
-| `client.guidelines.getAttachmentContent(id, attachmentId)` | `guideline_attachment_read` | Read the full content of an attachment |
-| `client.guidelines.deleteAttachment(id, attachmentId)` | `guideline_attachment_delete` | Remove an attachment from a guideline |
+| `client.guidelines.list()` | `context_manage({op:'list'})` | List all guidelines (includes `governanceScope`) |
+| `client.guidelines.getStructure(id)` | `context_manage({op:'read', guidelineId})` | Get section headings (TOC) + `governanceScope` |
+| `client.guidelines.getSection(id, { header })` | `context_manage({op:'read', guidelineId, header})` | Get section content |
+| `client.guidelines.create(payload)` | `context_manage({op:'create', name, value, tags, description})` | Create new guideline |
+| `client.guidelines.update(id, payload)` | `context_manage({op:'update', guidelineId, value, updateMode, historyNote, ...})` | Update guideline (`historyNote` is required) |
+| `client.guidelines.delete(id)` | `context_manage({op:'delete', guidelineId})` | Delete guideline |
+| `client.guidelines.history(id)` | `context_manage({op:'history', guidelineId})` | View change history |
+| `client.ai.smartGuidelines({ message })` | `context_retrieve(message)` | Verify/fetch guidelines |
+| `client.context.save(opts)` | `context_save(instruction, material, type?, ...)` | AI-powered bulk create/update from raw material. With `target_ids`, default `update_mode` is `replace` (whole body); `append`/`section`/`appendToSection` available; name kept unless `name` passed |
+| `client.guidelines.uploadAttachment(id, opts)` | `context_attachment_upload(guidelineId, filename, contentBase64, type, description, usage)` | Attach a file (script, config, template, etc.) to a guideline |
+| `client.guidelines.listAttachments(id)` | `context_attachment_list(guidelineId)` | List all attachments on a guideline |
+| `client.guidelines.getAttachmentContent(id, attachmentId)` | `context_attachment_read(guidelineId, attachmentId)` | Read the full content of an attachment |
+| `client.guidelines.deleteAttachment(id, attachmentId)` | `context_attachment_delete(guidelineId, attachmentId)` | Remove an attachment from a guideline |
 | `client.organizations.getEmbeddingConfig()` | `embedding_config_get` | Show the org's BYO embedding model + lock status (default = still editable) |
 | `client.organizations.listEmbeddingModels(provider?)` | `embedding_models_list(provider?)` | List the 1536-dimensional models pickable on first set |
 | `client.organizations.setEmbeddingConfig({ provider, model, apiKey })` | `embedding_config_set(provider, model, api_key)` | Set the org's embedding model (1536-only; live-probed; immutable once set) |
+
+> **MCP profiles:** a default connection can fetch guidelines with `context_retrieve` and save one with `memory_save(shape='document', type='guideline', name, content)`. `context_manage`, `context_save` and `context_attachment_*` need `?profile=workflow_pro`, `?profile=agent` or `?profile=admin` on the MCP URL. The `embedding_*` tools need `?profile=admin`.
+>
+> If your connection does not list `context_retrieve`, get guidelines with `retrieve_unified(message='...', sources={documents:true, memories:false})`.
 
 ### AgentDocs: Unified Knowledge Layer
 
@@ -96,7 +100,7 @@ Use `/api/v1/context` for all types. `/api/v1/guidelines` remains a stable alias
 
 **MCP:** `context_manage({ op: 'create', ..., agentDocType: 'playbook' })`, `context_manage({ op: 'list', agentDocType: 'playbook' })`
 
-**Smart retrieval:** Use `ai_smart_docs` (MCP) or `client.ai.smartDocs()` (SDK) to retrieve across all doc types with optional `types` filter. Use `ai_smart_guidelines` when you need guidelines only.
+**Smart retrieval:** Use `context_retrieve` (MCP) or `client.context.retrieve()` (SDK) to retrieve across all doc types with optional `types` filter. Pass `types: ['guideline']` when you need guidelines only.
 
 #### Canonical Names (v1.1)
 The unified API rename introduces cleaner canonical routes alongside the stable aliases above:
@@ -111,7 +115,7 @@ The unified API rename introduces cleaner canonical routes alongside the stable 
 | `client.context.retrieve()` (SDK) | `client.ai.smartDocs()` | Canonical SDK method |
 | `client.context.save()` (SDK) | `client.guidelines.smartUpdate()` | Canonical SDK method |
 
-All old routes and tool names remain as stable aliases (`/agentdocs/*`, `agentdocs_*`, `client.agentdocs.*`).
+The old REST routes and SDK methods remain as stable aliases (`/agentdocs/*`, `client.agentdocs.*`). The old MCP tool names in the table are retired: call the canonical name.
 
 ---
 
@@ -219,12 +223,12 @@ No intelligence tiers — `smartGuidelines` does not use the `basic`/`pro`/`pro_
 
 **Content Budget:** Use `maxContentTokens` to control delivery size. Default: 10,000 tokens. Long guidelines are auto-trimmed to the most relevant sections. Demoted guidelines return as summaries with section TOC for follow-up.
 
-> **`governanceScope`** is a read-only field returned on `guideline_list` and `guideline_read` (structure mode). It contains `alwaysOn` (boolean) and `triggerKeywords` (string array) — auto-inferred at save time. See the "Governance Scope" section below for details.
+> **`governanceScope`** is a read-only field returned by `client.guidelines.list()` and `client.guidelines.getStructure()` (MCP: `context_manage` with `op: 'list'` or `op: 'read'`). It contains `alwaysOn` (boolean) and `triggerKeywords` (string array) — auto-inferred at save time. See the "Governance Scope" section below for details.
 
 > **Response shape note:** `client.guidelines.list()` returns `{ data: { actions: [...], count, nextToken? } }` — guidelines are in `data.actions`, not a top-level array. Iterate with `res.data?.actions || []`.
 
 **When reading this skill document:**
-- If you're connected via **MCP**, use the MCP tool names (`guideline_list`, `guideline_update`, etc.)
+- If you're connected via **MCP**, use the MCP tool names (`context_retrieve`, `context_manage`, etc.)
 - If you're running via **SDK**, use the `client.guidelines.*` methods
 - All workflows, rules, and best practices apply equally to both interfaces
 
@@ -244,7 +248,7 @@ const client = new Personize({ secretKey: process.env.PERSONIZE_SECRET_KEY! });
 ### MCP Mode
 - Personize MCP server connected (Streamable HTTP endpoint: `https://agent.personize.ai/mcp/stream`; the old `/mcp/sse` endpoint has been retired)
 - API key provided via `?api_key=sk_live_...` or OAuth configured
-- Tools `guideline_list`, `guideline_read`, `guideline_create`, `guideline_update`, `guideline_delete`, `guideline_history`, and `ai_smart_guidelines` are automatically available
+- `context_retrieve` is available on every default connection. To manage guidelines with `context_manage`, `context_save` and `context_attachment_*`, add `?profile=workflow_pro` (or `agent`, `admin`) to the MCP URL
 
 ---
 
@@ -415,7 +419,7 @@ Guidelines are one layer of the **three-layer agent operating model** — togeth
 
 When multiple people manage guidelines, follow these practices:
 
-- **Version history:** Every update is tracked. Use `client.guidelines.history(id)` or `guideline_history` to review changes. Always start with `limit: 1`.
+- **Version history:** Every update is tracked. Use `client.guidelines.history(id)` or `context_manage({op:'history', guidelineId})` to review changes. Always start with `limit: 1`.
 - **Conflict avoidance:** Use section-level updates (`updateMode: 'section'`) — two people can safely update different sections concurrently. Read before writing.
 - **Attribution:** Write attribution-rich `historyNote` values — include what changed, why, and who requested it.
 - **Ownership by tag:** `sales-*` variables owned by sales team, `engineering-*` by engineering.
@@ -527,7 +531,7 @@ Admins can send targeted or broadcast in-app notifications to org members. Membe
 | Dismiss | `client.notifications.dismiss(id)` | `PATCH /api/v1/notifications/:id/dismiss` | admin, member-only |
 | Execute a callback action | `client.notifications.executeAction(id, actionId)` | `POST /api/v1/notifications/:id/actions/:actionId` | admin, member-only |
 
-> **Note:** MCP does not currently expose notification management tools. Use the SDK directly.
+> **Note:** MCP exposes `notification_*` tools (such as `notification_send` and `notification_list`) on `?profile=admin` connections only. Otherwise use the SDK directly.
 
 ### Key Parameters -- `send()`
 

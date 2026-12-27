@@ -224,4 +224,4 @@ main().catch(err => {
 
 ## Using Memories via MCP
 
-After syncing, the user's AI tools (ChatGPT, Claude, Cursor) can access the data through the Personize MCP server — no extra code needed. The MCP tools `memory_store_pro` and `memory_recall_pro` query the same RAG store that memorized data is written to. Upserted (structured) data is available through export and filter queries.
+After syncing, the user's AI tools (ChatGPT, Claude, Cursor) can access the data through the Personize MCP server — no extra code needed. The MCP tools `memory_save` and `retrieve_unified` use the same store that memorized data is written to. Upserted (structured) data is available through export and filter queries.

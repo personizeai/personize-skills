@@ -175,7 +175,7 @@ Save memories with AI-powered extraction. Extracts structured properties and sem
 | tier | string | no | Extraction tier: basic, pro, pro_fast, ultra |
 | tags | string[] | no | Tags for property selection |
 | extraction_prompt | string | no | Focus instructions (max 500 chars) |
-| collection_names | string[] | no | Target collections by name |
+| options.collectionIds | string[] | no | Target collections by id |
 | max_properties | number | no | Max properties to extract |
 | timestamp | string | no | Content timestamp (ISO) |
 | custom_key_name | string | no | Custom key field name |
@@ -236,7 +236,7 @@ Read guideline structure (headings) or a specific section.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| guideline_id | string | yes | Guideline ID |
+| guidelineId | string | yes | Guideline ID |
 | header | string | no | Section header (omit for TOC) |
 
 ### `context_save`
@@ -244,21 +244,23 @@ Create a new guideline or context doc.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| name | string | yes | Guideline name |
-| value | string | yes | Markdown content |
-| description | string | no | Short description |
-| tags | string[] | no | Tags for routing |
-| contextDocType | string | no | Doc type: guideline (default), playbook, reference, template, brief |
+| instruction | string | yes | What to do with the material, or the title when stored as is |
+| material | string | yes | The content |
+| type | string | no | Doc type: guideline, playbook, reference, template, brief |
+| strategy | string | no | safe (default), suggest (preview, writes nothing), force |
+| aiExtraction | boolean | no | false stores the material as is |
+| name, description, tags | | no | For the new doc, used with `aiExtraction: false` |
 
 ### `context_manage({op:'update', ...})`
 Update a guideline. Supports replace, append, section, appendToSection modes.
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| guideline_id | string | yes | Guideline to update |
+| guidelineId | string | yes | Guideline to update |
 | value | string | no | New content |
-| update_mode | string | no | replace, append, section, appendToSection |
-| section_header | string | no | Target section (for section modes) |
+| updateMode | string | no | replace, append, section, appendToSection |
+| historyNote | string | yes | What changed and why |
+| sectionHeader | string | no | Target section (for section modes) |
 
 ### `context_manage({op:'delete', ...})`
 Delete a guideline by ID.

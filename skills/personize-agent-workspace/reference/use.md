@@ -374,7 +374,7 @@ Humans using AI tools with MCP can contribute naturally:
 
 > "Add a note to Sarah Chen's workspace: After our call today, I think she's leaning toward renewal but needs executive air cover. Her VP is the real blocker — we should get our VP to reach out."
 
-The AI tool translates this into a `memory_store_pro` call with the right tags and structure.
+The AI tool translates this into a `memory_save` call with the right tags and structure.
 
 ### Via SDK (Custom UI)
 

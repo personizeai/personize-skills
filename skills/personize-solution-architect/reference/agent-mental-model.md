@@ -646,12 +646,12 @@ For agents on the `agent2_0` profile (5-tool surface). All legacy retrieval tool
 
 | If you want to... | Canonical call (core tool list) | agent2_0 call |
 |---|---|---|
-| Find a contact by email | `memory_retrieve({ email })` | `retrieve_unified(mode='scout', email='...')` |
-| Find a company by domain | `memory_retrieve({ website_url })` | `retrieve_unified(mode='scout', website_url='...')` |
-| Search by keyword/description | `memory_retrieve({ mode: 'filter', filters })` | `retrieve_unified(mode='scout', query='...')` |
+| Find a contact by email | `memory_retrieve({ email })` | `retrieve_unified(mode='scout', record={email:'...'})` |
+| Find a company by domain | `memory_retrieve({ website_url })` | `retrieve_unified(mode='scout', record={websiteUrl:'...'})` |
+| Search by keyword/description | `memory_retrieve({ mode: 'filter', filters })` | `retrieve_unified(mode='scout', message='...')` |
 | Filter by structured property | `memory_retrieve({ mode: 'filter', filters })` | `retrieve_unified(mode='filter', filters={groups: [{conditions: [...]}]})` |
 | See properties on a record | `memory_retrieve({ mode: 'fetch', ... })` | `retrieve_unified(mode='fetch', fetch={propertyNames:[{recordId:'...', names:[...]}]})`, or `mode='scout', record={email:'...'}, sources={properties:true, memories:false}` |
-| Find similar records | `memory_find_similar({ seed_email })` | `retrieve_unified(mode='scout', query='similar to ...')` |
+| Find similar records | `memory_find_similar({ seed_email })` | `retrieve_unified(mode='similar', seed={record:{email:'...'}})` |
 | Retrieve governance rules | `context_retrieve({ message })` | `retrieve_unified(mode='scout', message='...', sources={documents:true, memories:false}, intent={perSource:{documents:{types:['guideline','playbook']}}})` |
 | Deepen a prior retrieval session | *(no tool)* | `retrieve_unified(mode='expand', continueFrom=<sessionId>)` |
 | Traverse entity relationships | *(no tool)* | `retrieve_unified(mode='scout', record={id:'...'}, sources={graph:true})` |

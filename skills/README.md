@@ -51,7 +51,7 @@ Skills-2.0/
 Each persona works in two modes simultaneously:
 
 1. **Local SKILL.md** — IDE agents (Claude Code, Cursor, Windsurf) read SKILL.md directly from the filesystem via skill installation.
-2. **Platform guideline** — Uploaded to Personize SmartContext. The `personize_skill` MCP tool scores all 4 guidelines against the current task and delivers relevant sections + attachment previews.
+2. **Platform guideline** — Uploaded to Personize SmartContext. The `personize_cookbook` MCP tool scores all 4 guidelines against the current task and delivers relevant sections + attachment previews.
 
 The YAML frontmatter in each SKILL.md is used by `convert-to-guidelines.ts` to produce the platform format. The body content is identical in both modes.
 
@@ -88,7 +88,7 @@ Attachments (reference files, scripts, templates) are sized to fit one of three 
 |------|------|---------|
 | **Instant** | <= 2 KB | Auto-inlined in SmartContext response body |
 | **Preview** | 2-20 KB | First 10 lines shown; agent fetches rest if needed |
-| **On-demand** | > 20 KB | Metadata only (name, description, size); agent calls `personize_fetch_attachment` |
+| **On-demand** | > 20 KB | Metadata only (name, description, size); agent calls `context_attachment_read` |
 
 Author attachments to hit the lowest tier that fits. Split large reference tables into per-topic files rather than one monolith.
 
@@ -96,10 +96,10 @@ Current totals (as of 2026-05-27): **4 guidelines, 81 attachments** — 33 insta
 
 ## How Routing Works
 
-1. Agent calls `personize_skill` tool with current task description.
+1. Agent calls `personize_cookbook` tool with current task description.
 2. SmartContext scores all 4 guidelines by semantic relevance to the task.
 3. Relevant guideline sections are returned inline; attachment previews are appended.
-4. Agent fetches specific attachments on demand using `personize_fetch_attachment`.
+4. Agent fetches specific attachments on demand using `context_attachment_read`.
 5. `agent-core` is AlwaysOn -- it is always included regardless of score.
 
 ## Converting & Seeding to the Platform
@@ -117,7 +117,7 @@ npx ts-node scripts/seed-platform-guidelines.ts --force  # delete all + re-creat
 
 `seed-platform-guidelines.ts` writes to the `agents` DynamoDB table with `orgId='SYSTEM'`, `userId='system'`, `type='variables'` — and uploads attachment files to the platform's attachment S3 bucket via `AttachmentService.upload(...)`. Use `--force` to wipe and re-create all 4 guidelines + their attachments in one pass.
 
-After seeding, the new content is available platform-wide via the `personize_skill` MCP tool and the `GET /api/v1/guidelines/download?scope=platform` endpoint (which serves a zipped manifest from S3 at `platform-guidelines/v2/guidelines.zip`).
+After seeding, the new content is available platform-wide via the `personize_cookbook` MCP tool and the `GET /api/v1/guidelines/download?scope=platform` endpoint (which serves a zipped manifest from S3 at `platform-guidelines/v2/guidelines.zip`).
 
 ## Versioning & Migration Status
 

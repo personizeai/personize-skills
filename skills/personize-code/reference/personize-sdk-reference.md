@@ -19,7 +19,7 @@ Quick reference for the `@personize/sdk` methods used in GTM pipelines.
 | `ai` | `prompt()` | `POST /api/v1.1/prompt` | AI generation with MCP tools, outputs, evaluation. Pass `instructions: [...]` for a multi-step agent-style run (each step may set its own `maxSteps`). |
 | `ai` | `promptStream()` | `POST /api/v1.1/prompt` (SSE) | Streaming prompt execution — yields events as outputs arrive. |
 | `v1_1.memory` | `save({ shape, ... })` | `POST /api/v1.1/memory/save` | AI extraction + vector storage. `shape: 'shortform' \| 'document' \| 'freeform'` (default `'shortform'`). Replaces v1 `memory.memorize()`. |
-| `v1_1.memory` | `retrieve()` | `POST /api/v1.1/memory/retrieve` | Semantic search with reflection + answer gen (recommended). Replaces v1 `memory.smartRecall()`. MCP: `smartRecall`. |
+| `v1_1.memory` | `retrieve()` | `POST /api/v1.1/memory/retrieve` | Semantic search with reflection + answer gen (recommended). Replaces v1 `memory.smartRecall()`. MCP: `retrieve_unified`. |
 | `v1_1.memory` | `smartDigest()` | `POST /api/v1.1/memory/digest` | Compiled entity context bundle. |
 | `v1_1.memory` | `saveBatch()` | `POST /api/v1.1/memory/save/batch` | Small-batch sync (≤100 records). |
 | `v1_1.memory` | `import()` | `POST /api/v1.1/memory/import` | ETL bulk sync with per-property `extract` flag (replaces v1 `memorizeBatch` + `extractMemories`). |
@@ -32,7 +32,7 @@ Quick reference for the `@personize/sdk` methods used in GTM pipelines.
 | `v1_1.context.save.batch` | `(...)` / `.status(jobId)` | `POST /api/v1.1/context/save/batch` / `GET .../:jobId` | Async bulk doc save (1-24h SLA, webhook on completion). |
 | `evaluate` | `memorizationAccuracy()` | `POST /api/v1.1/evaluate/memorization-accuracy` | Three-phase collection schema evaluation. |
 
-> **Hidden in v1.1's default MCP tool set:** the simple `memory_retrieve` tool and `memory_batch_store` tool. Agents should use `smartRecall` for retrieval and the `/memory/import` API / SDK `import()` / CLI `personize v1.1 memory save-batch` for bulk ingest.
+> **MCP:** agents read with `retrieve_unified` and write with `memory_save`. For bulk ingest, use the `/memory/import` API / SDK `import()` / CLI `personize v1.1 memory save-batch`.
 > **Do not pass** `skipDualWrite`, `skipStorage`, or `skipPropertySelection` to `save()` — v1.1 rejects them with `400`. Use the `shape` discriminator instead.
 
 ---
@@ -81,7 +81,7 @@ await personize.v1_1.memory.save({
 });
 ```
 
-### manage.get — Direct Lookup by id (was v1 recall —  MCP tool hidden by default)
+### manage.get — Direct Lookup by id (was v1 recall)
 
 Returns structured properties and free-form memories from DynamoDB for a specific record. No AI processing — fast, deterministic.
 
@@ -261,7 +261,7 @@ const digest = await personize.v1_1.memory.smartDigest({
 | Using `recordId` with `smartDigest` (snake_case only) | Empty results — parameter silently ignored | Use `recordId` (camelCase) or `record_id` (snake_case) — both work now |
 | No identifier provided | Returns nothing or org-wide noise | Pass at least one of: `email`, `websiteUrl`, `recordId` |
 | Wrong entity type | No matching record in DynamoDB | Check the type used during `save()`. Common: `'Contact'` for emails, `'Company'` for websites |
-| Mixing up direct lookup vs semantic retrieve | direct `manage.get(id)` is exact-key lookup; `retrieve()` is vector search | Use `retrieve()` / MCP `smartRecall` for semantic queries, `manage.get(id)` for known-id structured fetch |
+| Mixing up direct lookup vs semantic retrieve | direct `manage.get(id)` is exact-key lookup; `retrieve()` is vector search | Use `retrieve()` / MCP `retrieve_unified` for semantic queries, `manage.get(id)` for known-id structured fetch |
 | Passing `skipDualWrite` / `skipStorage` / `skipPropertySelection` to `save()` | 400 INVALID_PARAMS | Use `shape: 'shortform' \| 'document' \| 'freeform'` instead |
 
 ### import — Bulk Sync from CRM (v1.1: replaces memorizeBatch; per-property `extract` flag)
@@ -453,7 +453,7 @@ const ctx = await personize.ai.smartGuidelines({
 
 ### prompt — AI Generation with Built-in Tools
 
-**This is the core pattern for GTM pipelines.** The AI agent has access to all built-in Personize tools by default (smartRecall, memory_save, ai_smart_guidelines, guideline_*, etc.) and can autonomously recall, research, and memorize during generation.
+**This is the core pattern for GTM pipelines.** The AI agent has access to all built-in Personize tools by default (`memory_retrieve`, `memory_save`, `context_retrieve`, etc.) and can autonomously recall, research, and memorize during generation.
 
 ```typescript
 // Built-in Personize tools are available by default.
@@ -503,7 +503,7 @@ In multi-step mode, if a later step produces an output with the **same name** as
 | `false` (default) | Same | Only extracted `<output>` values |
 | `true` | Same | Extracted outputs **+ tool results** from research tools |
 
-**Excluded tools** (never captured): `smart_guidelines`, `recall_pro`, `memorize_pro`, `store_evaluation_log`. These are infrastructure tools whose results should not be stored as entity data.
+**Excluded tools** (never captured): `context_retrieve`, `memory_retrieve`, `memory_save`, `store_evaluation_log`, and the older names of these tools. These are infrastructure tools whose results should not be stored as entity data.
 
 Tool results are **always** available in `metadata.toolResults` in the response regardless of this setting.
 
@@ -611,7 +611,7 @@ const result = await personize.ai.prompt({
       maxSteps: 5,
     },
     {
-      prompt: 'Get our outbound email guidelines using smart_guidelines.',
+      prompt: 'Get our outbound email guidelines using context_retrieve.',
       maxSteps: 3,
     },
     {
@@ -619,7 +619,7 @@ const result = await personize.ai.prompt({
       maxSteps: 3,
     },
   ],
-  // Built-in tools (recall, memorize, smart_guidelines, etc.)
+  // Built-in tools (memory_retrieve, memory_save, context_retrieve, etc.)
   // are available by default in every instruction step.
   memorize: { email: "lead@company.com", captureToolResults: true },
 });
@@ -700,14 +700,13 @@ These tools are available automatically in `ai.prompt()` (including multi-step `
 
 | Tool Name | What It Does |
 |---|---|
-| `smartRecall` | Semantic search across all entity memories |
+| `memory_retrieve` | Search the memories of a contact, company or record |
 | `memory_save` | Store + AI extract information about an entity |
-| `ai_smart_guidelines` | Retrieve org guidelines relevant to the current task |
-| `guideline_list` | List available governance variables |
-| `guideline_read` | Read a specific governance variable |
-| `guideline_create` | Create a new governance variable |
-| `guideline_update` | Update an existing governance variable |
-| `guideline_delete` | Delete a governance variable |
+| `context_retrieve` | Retrieve org guidelines and other docs relevant to the current task |
+| `send_notification` | Send a notification to people in the org |
+| `schedule_task` | Schedule a follow-up task |
+
+These are the tools inside `ai.prompt()`. They are not the same set as the Personize MCP server: there, reading memory is `retrieve_unified`. To create, update or delete guidelines, use `client.guidelines.*` in your code or the MCP tool `context_manage`.
 
 ### External MCP Tools (Auto-Enabled)
 
@@ -853,7 +852,7 @@ await personize.v1_1.memory.save({
 
 ### Pattern 2: Personize as LLM Function Tools
 
-Give your LLM the ability to call `recall`, `memorize`, `smart_guidelines`, and `smart_digest` as function tools. The LLM decides when to use them.
+Give your LLM the ability to call `personize_recall`, `personize_memorize`, `personize_smart_guidelines`, and `personize_smart_digest` as function tools. The LLM decides when to use them.
 
 ```typescript
 import OpenAI from "openai";

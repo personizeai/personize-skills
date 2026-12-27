@@ -69,7 +69,7 @@ curl -X POST https://agent.personize.ai/api/v1.1/memory/retrieve \
   }'
 ```
 
-> **Note:** Use `POST /api/v1.1/memory/retrieve` (MCP: `smartRecall`) for workspace reads — it supports `limit`, `minScore`, `mode`, and reflection. The simple direct-lookup endpoint (`GET /api/v1.1/memory/manage/:id`) is for known-id fetches and its `memory_retrieve` MCP tool is **hidden by default** in v1.1.
+> **Note:** Use `POST /api/v1.1/memory/retrieve` (MCP: `retrieve_unified`) for workspace reads — it supports `limit`, `minScore`, `mode`, and reflection. The simple direct-lookup endpoint (`GET /api/v1.1/memory/manage/:id`) is for known-id fetches (MCP: `retrieve_unified` with `mode: "fetch"`).
 
 ---
 
@@ -271,17 +271,17 @@ curl -X POST https://agent.personize.ai/api/v1.1/memory/search \
 |---|---|---|---|
 | Save memory (write) | `/api/v1.1/memory/save` | POST | `memory_save` |
 | Save typed document | `/api/v1.1/memory/save` *(with `shape: 'document', type`)* | POST | `context_save` |
-| Retrieve (semantic + reflection) | `/api/v1.1/memory/retrieve` | POST | `smartRecall` |
-| Direct lookup by id | `/api/v1.1/memory/manage/:id` | GET | *(`memory_retrieve` hidden by default — use `smartRecall`)* |
-| Smart Digest (compiled context) | `/api/v1.1/memory/digest` | POST | `memory_digest` |
+| Retrieve (semantic + reflection) | `/api/v1.1/memory/retrieve` | POST | `retrieve_unified` |
+| Direct lookup by id | `/api/v1.1/memory/manage/:id` | GET | `retrieve_unified` with `mode: "fetch"` and `fetch: { memoryIds }` or `{ recordIds }` |
+| Smart Digest (compiled context) | `/api/v1.1/memory/digest` | POST | `retrieve_unified` with a `record` |
 | Get Properties (filter-by-property) | `/api/v1.1/memory/filter-by-property` | POST | `memory_get_properties` |
 | Update Property | `/api/v1.1/memory/manage/:id` | PATCH | `memory_update_property` |
 | Delete Memory | `/api/v1.1/memory/manage/:id` | DELETE | — |
-| Bulk Import (ETL) | `/api/v1.1/memory/import` | POST | *(SDK / CLI / HTTP — `memory_batch_store` hidden by default)* |
+| Bulk Import (ETL) | `/api/v1.1/memory/import` | POST | *(SDK / CLI / HTTP)* |
 | Save batch (small, sync) | `/api/v1.1/memory/save/batch` | POST | — |
 | Async doc-save batch | `/api/v1.1/context/save/batch` | POST | — |
 | Doc-types registry | `/api/v1.1/context/manage/doc-types` | GET/POST/PATCH/DELETE | — |
-| Smart Guidelines (governance) | `/api/v1.1/ai/smart-guidelines` | POST | `ai_smart_guidelines` |
+| Smart Guidelines (governance) | `/api/v1.1/ai/smart-guidelines` | POST | `context_retrieve` |
 | Context save / retrieve | `/api/v1.1/context/save` / `/api/v1.1/context/retrieve` | POST | `context_save` / `context_retrieve` |
 | Prompt (AI execution) | `/api/v1.1/prompt` | POST | — |
 | List Collections | `/api/v1.1/collections` | GET | — |

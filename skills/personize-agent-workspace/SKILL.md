@@ -59,17 +59,17 @@ This skill helps developers set up shared workspaces on any Personize entity so 
 
 | What you want | SDK method | MCP tool |
 |---|---|---|
-| Write to workspace | `client.memory.memorize()` | `memory_store_pro` |
-| Batch write | `client.memory.memorizeBatch()` | (SDK only) |
-| Read workspace digest | `client.memory.smartDigest()` | `memory_digest` |
-| Search workspace | `client.memory.smartRecall()` | `memory_recall_pro` |
-| Simple lookup | `client.memory.recall()` | `memory_recall_pro` |
+| Write to workspace | `client.memory.memorize()` | `memory_save` |
+| Batch write | `client.memory.memorizeBatch()` | `memory_save` with `items[]` (small batches) |
+| Read workspace digest | `client.memory.smartDigest()` | `retrieve_unified` with a `record` |
+| Search workspace | `client.memory.smartRecall()` | `retrieve_unified` with a `record` and `message` |
+| Simple lookup | `client.memory.recall()` | `memory_get_properties` |
 | Read property values | `client.memory.properties()` | `memory_get_properties` |
 | Update a property | (via memorize with `enhanced: false`) | `memory_update_property` |
-| Search records by filters | `client.memory.search()` | (SDK only) |
-| Get governance rules | `client.ai.smartGuidelines()` | `ai_smart_guidelines` |
+| Search records by filters | `client.memory.search()` | `memory_search` (up to 20 records per call) |
+| Get governance rules | `client.ai.smartGuidelines()` | `context_retrieve` |
 | Generate with workspace context | `client.ai.prompt()` | (use assembled context) |
-| Manage collections | `client.collections.create/list/update/delete()` | (SDK only) |
+| Manage collections | `client.collections.create/list/update/delete()` | `collection` (needs `?profile=agent` or `admin`) |
 
 > **Important:** Use `smartRecall()` (not `recall()`) for workspace reads that need `limit`, `mode`, or `include_property_values`. The simpler `recall()` only accepts `query`, `email`, `record_id`, `website_url`, and `filters`. See `reference/api-examples.md` for raw REST equivalents.
 >
@@ -90,7 +90,7 @@ This skill helps developers set up shared workspaces on any Personize entity so 
 Shared workspaces are one of three layers every agent should use. Read `reference/architecture.md` for the full picture.
 
 ```
-GUIDELINES    →  "What are the rules?"             →  ai_smart_guidelines
+GUIDELINES    →  "What are the rules?"             →  context_retrieve
 MEMORY        →  "What do I know about this entity?" →  recall / smartDigest
 WORKSPACE     →  "What's been done & what's next?"  →  recall by tag / memorize
 ```
@@ -100,7 +100,7 @@ WORKSPACE     →  "What's been done & what's next?"  →  recall by tag / memor
 **Without Workspace:** Agent doesn't know what others have done.
 **All three:** Agent acts within governance, with full context, in coordination with others.
 
-> **Using workspaces in workflows (n8n, Trigger.dev, cron)?** Agents in workflows don't have access to Skills — they only have MCP tools. Upload the workspace protocol as a governance variable so any agent gets it via `ai_smart_guidelines`. Read `reference/governance-setup.md` for the guideline template, upload instructions, and workflow prompt injection snippets.
+> **Using workspaces in workflows (n8n, Trigger.dev, cron)?** Agents in workflows don't have access to Skills — they only have MCP tools. Upload the workspace protocol as a governance variable so any agent gets it via `context_retrieve`. Read `reference/governance-setup.md` for the guideline template, upload instructions, and workflow prompt injection snippets.
 
 > **Using the GTM Workflows Builder skill?** The `recipes/trigger-dev-bridge.ts` recipe shows how a Trigger.dev pipeline can analyze a CRM lead and write findings back to the contact's workspace — bridging the GTM and Shared Workspace skills.
 

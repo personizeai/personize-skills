@@ -12,7 +12,7 @@ Every AI agent that works on an entity should assemble context from three layers
 │   LAYER 1: GUIDELINES                                   │
 │   "What are the rules for this task?"                   │
 │                                                         │
-│   → ai_smart_guidelines / smartGuidelines()                    │
+│   → context_retrieve / smartGuidelines()                │
 │   → Brand voice, policies, playbooks, compliance        │
 │   → Organizational rules that apply to ALL agents       │
 │                                                         │
@@ -21,8 +21,8 @@ Every AI agent that works on an entity should assemble context from three layers
 │   LAYER 2: MEMORY                                       │
 │   "What do I know about this entity?"                   │
 │                                                         │
-│   → memory_recall_pro / recall() / smartDigest()        │
-│   → memory_digest / memory_get_properties               │
+│   → retrieve_unified / recall() / smartDigest()         │
+│   → memory_get_properties                               │
 │   → memory_update_property (set/push/remove/patch)      │
 │   → Properties, extracted facts, conversation history   │
 │   → Everything known about this specific entity         │
@@ -32,7 +32,8 @@ Every AI agent that works on an entity should assemble context from three layers
 │   LAYER 3: WORKSPACE                                    │
 │   "What's been done and what needs to happen?"          │
 │                                                         │
-│   → memory_recall_pro (by workspace tags) / memorize()  │
+│   → retrieve_unified (read) / memory_save (write)       │
+│   → recall() by workspace tags / memorize() in the SDK  │
 │   → Updates, tasks, notes, issues from all contributors │
 │   → The coordination state — what others have done      │
 │                                                         │
@@ -120,16 +121,16 @@ async function assembleFullContext(
 
 ```
 Step 1 — Guidelines:
-Call ai_smart_guidelines with message "[your task] — shared workspace protocol
+Call context_retrieve with message "[your task] — shared workspace protocol
 and organizational rules". This gives you the rules to follow.
 
 Step 2 — Memory:
-Call memory_recall_pro with query "profile history facts about this entity"
-and the entity email. This gives you what's known about the entity.
+Call retrieve_unified with message "profile history facts about this entity"
+and record { email }. This gives you what's known about the entity.
 
 Step 3 — Workspace:
-Call memory_recall_pro with query "workspace context updates tasks notes issues"
-and the entity email. This gives you what other contributors have done.
+Call retrieve_unified with message "workspace context updates tasks notes issues"
+and record { email }. This gives you what other contributors have done.
 
 Step 4 — Act:
 With all three layers assembled, do your work. Then record your contribution
@@ -141,7 +142,7 @@ back to the workspace.
 ```typescript
 const instructions = [
     {
-        prompt: 'Call smart_guidelines with message "shared workspace protocol and [task topic]". Summarize the guidelines and workspace rules you must follow.',
+        prompt: 'Call context_retrieve with message "shared workspace protocol and [task topic]". Summarize the guidelines and workspace rules you must follow.',
         maxSteps: 5,
     },
     {
@@ -176,7 +177,7 @@ When you put all three layers together, every agent cycle looks like this:
     ┌─────────────────────────────┐
     │  1. ASSEMBLE CONTEXT        │
     │                             │
-    │  Guidelines: ai_smart_guidelines│
+    │  Guidelines: context_retrieve│
     │  "What are the rules?"      │
     │                             │
     │  Memory: recall/smartDigest  │
@@ -237,10 +238,10 @@ When you put all three layers together, every agent cycle looks like this:
 
 The skills are design-time — they help you build the system. At runtime, agents use these tools:
 
-1. `ai_smart_guidelines` → gets guidelines (including the workspace protocol)
-2. `recall` / `smartDigest` / `memory_digest` → gets entity memory
+1. `context_retrieve` → gets guidelines (including the workspace protocol)
+2. `retrieve_unified` (MCP) / `recall` / `smartDigest` (SDK) → gets entity memory
 3. `memory_get_properties` → reads property values with schema metadata and `update` flag
-4. `recall` (by workspace tags) → gets workspace state
+4. `retrieve_unified` (MCP, with a `message` naming the entry type) / `recall` by workspace tags (SDK) → gets workspace state
 5. `memory_update_property` → set/push/remove/patch property values (respects `update` flag)
 
 Then they act and `memorize` their contributions back.
@@ -273,7 +274,7 @@ You don't have to use all three from day one. Here's the natural progression:
 
 ### Stage 1: Guidelines Only
 
-Set up governance variables. Every agent calls `ai_smart_guidelines` before generating. You get consistent brand voice and rule compliance across all agents.
+Set up governance variables. Every agent calls `context_retrieve` before generating. You get consistent brand voice and rule compliance across all agents.
 
 **What you get:** Consistency.
 
@@ -300,7 +301,7 @@ The simplest way to get all agents to use all three layers: include this in ever
 ```
 Before acting on any entity:
 
-1. GUIDELINES: Call ai_smart_guidelines with your task description to get
+1. GUIDELINES: Call context_retrieve with your task description to get
    organizational rules and the workspace protocol.
 
 2. MEMORY: Recall what's known about this entity — properties, history,

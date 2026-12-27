@@ -1,10 +1,10 @@
 # Governance Setup — The Runtime Guideline for Shared Workspaces
 
-Skills help you design workspaces. But in workflows — n8n nodes, Trigger.dev tasks, cron jobs, custom pipelines — agents don't have access to Skills. They only have MCP tools. The one tool they always call before acting is `ai_smart_guidelines`.
+Skills help you design workspaces. But in workflows — n8n nodes, Trigger.dev tasks, cron jobs, custom pipelines — agents don't have access to Skills. They only have MCP tools. The one tool they always call before acting is `context_retrieve`.
 
 If there's no governance variable teaching them the workspace protocol, they won't know the workspace exists.
 
-**The solution:** Upload a governance variable called `shared-workspace-protocol` that teaches any agent how to participate in a shared workspace. When any workflow step calls `ai_smart_guidelines` with anything related to working on an entity, it gets the protocol back automatically.
+**The solution:** Upload a governance variable called `shared-workspace-protocol` that teaches any agent how to participate in a shared workspace. When any workflow step calls `context_retrieve` with anything related to working on an entity, it gets the protocol back automatically.
 
 This is the **runtime version** of the skill — the skill is design-time (helps you build), the guideline is runtime (tells agents what to do in the moment).
 
@@ -12,7 +12,7 @@ This is the **runtime version** of the skill — the skill is design-time (helps
 
 ## The Guideline
 
-Upload this as a governance variable. It's self-contained — an agent reading this from `ai_smart_guidelines` will know exactly how to participate in a workspace without ever seeing the skill docs.
+Upload this as a governance variable. It's self-contained — an agent reading this from `context_retrieve` will know exactly how to participate in a workspace without ever seeing the skill docs.
 
 ### Variable Name
 
@@ -139,13 +139,16 @@ await client.guidelines.create({
 ### Option B: Via MCP
 
 ```
-Tool: guideline_create
+Tool: context_manage
 Parameters:
+  op: "create"
   name: "shared-workspace-protocol"
   value: "# Shared Workspace Protocol\n\n..." (full content above)
   tags: ["workspace", "collaboration", "agent-protocol", "operational"]
   description: "Protocol for agents and humans to collaborate on shared workspaces."
 ```
+
+`context_manage` needs `?profile=workflow_pro`, `?profile=agent` or `?profile=admin` on the MCP URL. On a default connection, call `memory_save` with `shape: "document"`, `type: "guideline"`, the same `name`, and the text as `content`.
 
 ### Option C: Via Personize Web App
 
@@ -159,20 +162,22 @@ Parameters:
 
 ## Workflow Prompt Injection
 
-In any workflow step where an agent works on an entity, add this to the prompt or instructions:
+In any workflow step where an agent works on an entity, add this to the prompt or instructions.
+
+> **Tool names:** these snippets use the MCP names. Inside `client.ai.prompt()` the built-in tools are `context_retrieve`, `memory_retrieve` (takes `query` and `email`, in place of `retrieve_unified`) and `memory_save`.
 
 ### One-Liner (Minimum)
 
 ```
-Before acting on this record, call ai_smart_guidelines with message "shared workspace protocol for collaborating on this entity" to get the workspace collaboration protocol. Follow it.
+Before acting on this record, call context_retrieve with message "shared workspace protocol for collaborating on this entity" to get the workspace collaboration protocol. Follow it.
 ```
 
 ### Two-Liner (Better)
 
 ```
 Before acting on this record:
-1. Call ai_smart_guidelines with message "shared workspace protocol and [your-task-specific-topic]" to get collaboration protocol and task guidelines.
-2. Call memory_recall_pro with query "workspace context updates tasks notes issues" for this entity to see what other contributors have done. Then proceed.
+1. Call context_retrieve with message "shared workspace protocol and [your-task-specific-topic]" to get collaboration protocol and task guidelines.
+2. Call retrieve_unified with message "workspace context updates tasks notes issues" and this entity as record (for example { email }) to see what other contributors have done. Then proceed.
 ```
 
 ### Full Injection (Best — For Multi-Step Instructions)
@@ -181,15 +186,15 @@ Before acting on this record:
 // In a Trigger.dev task, n8n Code node, or any pipeline:
 const instructions = [
     {
-        prompt: 'Call ai_smart_guidelines with message "shared workspace protocol and sales outreach guidelines" to get (1) the workspace collaboration protocol and (2) task-specific guidelines. Summarize the rules you must follow.',
+        prompt: 'Call context_retrieve with message "shared workspace protocol and sales outreach guidelines" to get (1) the workspace collaboration protocol and (2) task-specific guidelines. Summarize the rules you must follow.',
         maxSteps: 5,
     },
     {
-        prompt: 'Call memory_recall_pro to read the workspace state for this entity — query "workspace updates tasks notes issues" with the entity email. Summarize: what is the current context? What open tasks exist? What issues are flagged? What have other contributors noted?',
+        prompt: 'Call memory_retrieve to read the workspace state for this entity — query "workspace updates tasks notes issues" with the entity email. Summarize: what is the current context? What open tasks exist? What issues are flagged? What have other contributors noted?',
         maxSteps: 5,
     },
     {
-        prompt: 'Based on the workspace state and guidelines, [YOUR ACTUAL TASK HERE]. After completing the task, record your contributions to the workspace using memory_store_pro with the correct entry format and tags from the protocol.',
+        prompt: 'Based on the workspace state and guidelines, [YOUR ACTUAL TASK HERE]. After completing the task, record your contributions to the workspace using memory_save with the correct entry format and tags from the protocol.',
         maxSteps: 10,
     },
 ];
@@ -203,12 +208,12 @@ In an n8n AI Agent node, add to the system prompt:
 You are [agent-role] working on entity records that have shared workspaces.
 
 Before acting on any record:
-1. Call ai_smart_guidelines with message "shared workspace protocol and [topic]"
-2. Call memory_recall_pro to read the workspace for this entity
+1. Call context_retrieve with message "shared workspace protocol and [topic]"
+2. Call retrieve_unified with this entity as record to read its workspace
 3. Follow the workspace protocol — read before writing, tag your contributions, don't duplicate
 
 After acting:
-4. Record your contributions to the workspace using memory_store_pro
+4. Record your contributions to the workspace using memory_save
 5. Tag every entry with workspace:[type] and source:[your-name]
 ```
 
@@ -221,7 +226,7 @@ const result = await client.ai.prompt({
     context: entityContext,
     instructions: [
         {
-            prompt: 'Fetch the shared workspace protocol: call smart_guidelines with message "shared workspace protocol for this entity collaboration". Also fetch guidelines for "' + taskTopic + '". List the rules.',
+            prompt: 'Fetch the shared workspace protocol: call context_retrieve with message "shared workspace protocol for this entity collaboration". Also fetch guidelines for "' + taskTopic + '". List the rules.',
             maxSteps: 5,
         },
         {
@@ -240,7 +245,7 @@ const result = await client.ai.prompt({
 
 ## How It Gets Matched
 
-When an agent calls `ai_smart_guidelines`, Personize matches the `message` against all governance variables using semantic search. The tags `workspace`, `collaboration`, and `agent-protocol` boost relevance.
+When an agent calls `context_retrieve`, Personize matches the `message` against all governance variables using semantic search. The tags `workspace`, `collaboration`, and `agent-protocol` boost relevance.
 
 The guideline will be returned when agents ask about:
 - "working on a record" / "working on this entity"
@@ -270,7 +275,7 @@ console.log(result.data?.compiledContext);
 Or via MCP:
 
 ```
-Tool: ai_smart_guidelines
+Tool: context_retrieve
 Parameters:
   message: "shared workspace protocol for collaborating on this entity record"
   mode: "fast"
@@ -279,6 +284,6 @@ Parameters:
 ```
 
 If the protocol doesn't surface, check:
-1. Was the variable created successfully? (`guideline_list` to verify)
+1. Was the variable created successfully? (`context_manage` with `op: "list"`, or `personize_md` with `detail: "guidelines"` on a default connection)
 2. Are the tags set? (`workspace`, `collaboration`, `agent-protocol`)
 3. Is the message descriptive enough? Include "workspace" and "protocol" or "collaboration"

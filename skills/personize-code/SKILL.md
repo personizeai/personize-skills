@@ -73,7 +73,7 @@ Personize SDK is the **memory + governance layer**. You can use it with:
 
 ### Option A: Personize AI with Built-in Tools
 ```typescript
-// Built-in tools (recall, memorize, smart_guidelines, guidelines, etc.)
+// Built-in tools (memory_retrieve, memory_save, context_retrieve, etc.)
 // are available by default.
 const result = await personize.ai.prompt({
   prompt: `Research ${email} and write a personalized cold email.`,
@@ -92,7 +92,7 @@ const result = await personize.ai.prompt({
 
 > **`outputs`**: The server instructs the LLM to wrap each named deliverable in `<output name="...">` XML markers, then extracts and JSON-parses them server-side. The `text` field contains the cleaned response; structured data goes in `outputs`.
 
-> **`captureToolResults: true`**: Memorizes tool return values (e.g. web search results, enrichment data) alongside extracted outputs. Does NOT change the response body — only affects what gets memorized. Meta tools (`smart_guidelines`, `recall_pro`, etc.) are excluded from capture.
+> **`captureToolResults: true`**: Memorizes tool return values (e.g. web search results, enrichment data) alongside extracted outputs. Does NOT change the response body — only affects what gets memorized. Memory and guideline tools (`memory_retrieve`, `memory_save`, `context_retrieve`, etc.) are excluded from capture.
 
 > **MCP Tools:** External MCP servers (Tavily, HubSpot, Zapier, etc.) connected via the [Personize dashboard](https://app.personize.ai) are automatically available to the AI during prompt execution.
 

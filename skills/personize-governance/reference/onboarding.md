@@ -6,7 +6,7 @@ Guide for first-time setup — when a user has 0-2 guidelines.
 
 ## Detection
 
-Call `guideline_list` (MCP) or `client.guidelines.list()` (SDK). If the result has 0-2 variables, trigger the onboarding flow.
+Call `context_manage({op:'list'})` (MCP, `?profile=workflow_pro` or higher; on a default connection use `personize_md(detail='guidelines')`) or `client.guidelines.list()` (SDK). If the result has 0-2 variables, trigger the onboarding flow.
 
 ---
 
@@ -50,7 +50,7 @@ For each high-priority variable:
 
 ### Step 4: Verify and Educate
 
-1. After creating variables, call `ai_smart_guidelines` / `client.ai.smartGuidelines()` with a relevant query to demonstrate
+1. After creating variables, call `context_retrieve` (MCP) / `client.ai.smartGuidelines()` with a relevant query to demonstrate
 2. Show them: "Now when any AI agent asks about [topic], it gets this answer"
 3. Explain how to update guidelines going forward (section-level edits, historyNotes)
 

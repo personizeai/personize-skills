@@ -194,7 +194,7 @@ export const reviewSingleLead = task({
         `Instructions:`,
         `1. Use recall to get EVERYTHING we know about this lead:`,
         `   - Enrichment data, engagement history, prior emails, notes`,
-        `2. Use smart_guidelines to check our lead engagement guidelines.`,
+        `2. Use context_retrieve to check our lead engagement guidelines.`,
         `3. Based on all context, decide the next action:`,
         `   - "follow_up": We should send a personalized follow-up`,
         `   - "escalate": Hot lead, needs AE attention now`,

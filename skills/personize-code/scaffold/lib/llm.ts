@@ -4,7 +4,7 @@
  * Use Personize as the memory + governance layer with ANY LLM provider.
  * These helpers show the pattern for:
  *   1. Injecting Personize context into your LLM prompt
- *   2. Giving your LLM Personize tools (recall, memorize, smart_guidelines)
+ *   2. Giving your LLM Personize tools (personize_recall, personize_memorize, personize_smart_guidelines)
  *   3. Running a full tool-calling loop with any LLM
  *
  * Supports: OpenAI, Anthropic Claude, or any OpenAI-compatible API.
@@ -63,7 +63,8 @@ export async function buildContextualPrompt(opts: {
 
 /**
  * Run an OpenAI chat completion with Personize tools.
- * The LLM can autonomously call recall, memorize, smart_guidelines, and smart_digest.
+ * The LLM can autonomously call personize_recall, personize_memorize,
+ * personize_smart_guidelines, and personize_smart_digest.
  *
  * Requires: `npm install openai`
  *
